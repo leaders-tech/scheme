@@ -4,9 +4,10 @@
 
 use std::collections::{HashMap, HashSet};
 
-const BUILTINS: [(&str, usize, usize); 5] = [
+const BUILTINS: [(&str, usize, usize); 6] = [
     ("zero", 0, 1),
     ("one", 0, 1),
+    ("wire", 1, 1),
     ("not", 1, 1),
     ("and", 2, 1),
     ("or", 2, 1),
@@ -926,6 +927,7 @@ fn run_builtin(name: &str, inputs: &[u8]) -> Vec<u8> {
     match name {
         "zero" => vec![0],
         "one" => vec![1],
+        "wire" => vec![inputs[0]],
         "not" => vec![u8::from(inputs[0] != 1)],
         "and" => vec![u8::from(inputs[0] == 1 && inputs[1] == 1)],
         "or" => vec![u8::from(inputs[0] == 1 || inputs[1] == 1)],
@@ -955,6 +957,10 @@ mod tests {
         let inverted =
             compile("scheme (a) main (out):\n (a) not (out)\nend\n").expect("not compiles");
         assert_eq!(inverted.evaluate(&[0]), vec![1]);
+        let identity =
+            compile("scheme (a) main (out):\n (a) wire (out)\nend\n").expect("wire compiles");
+        assert_eq!(identity.evaluate(&[0]), vec![0]);
+        assert_eq!(identity.evaluate(&[1]), vec![1]);
     }
 
     #[test]
@@ -989,6 +995,9 @@ mod tests {
 
         let arity = compile("scheme (a) main (out):\n (a) and (out)\nend\n").unwrap_err();
         assert!(arity.iter().any(|item| item.code == "E104"));
+
+        let wire_arity = compile("scheme (a b) main (out):\n (a b) wire (out)\nend\n").unwrap_err();
+        assert!(wire_arity.iter().any(|item| item.code == "E104"));
 
         let undeclared =
             compile("scheme (a) main (out):\n (missing) not (out)\nend\n").unwrap_err();

@@ -13,7 +13,7 @@ cargo build --release
 ./target/release/schemio program.sch < input.txt
 ```
 
-The first `scheme` definition in the program file is the main scheme. Each non-empty input line must contain exactly one `0` or `1` for each main-scheme input. Output bits are printed in declaration order, separated by spaces. A `#` starts a comment that continues to the end of its line; this includes `#!` shebang lines.
+The first `scheme` definition in the program file is the main scheme. Each non-empty input line must contain exactly one `0` or `1` for each main-scheme input. Output bits are printed in declaration order, separated by spaces. Built-in `wire` has one input and one output, and passes the bit through unchanged: `(x) wire (out)`. A `#` starts a comment that continues to the end of its line; this includes `#!` shebang lines.
 
 For example, a two-input XOR program can read this input:
 
@@ -53,12 +53,12 @@ script directory is not `/home/ejudge/compile/scripts`, replace
 
    ```bash
    sudo install -d /opt/ejudge
-   sudo install -m 755 schemio-schemio-v0.1.2-x86_64-unknown-linux-gnu/schemio /opt/ejudge/schemio
+   sudo install -m 755 schemio-schemio-v0.1.3-x86_64-unknown-linux-gnu/schemio /opt/ejudge/schemio
    /opt/ejudge/schemio --version
    ```
 
    Use the directory name from the release that you downloaded; the example
-   above is for version 0.1.2.
+   above is for version 0.1.3.
 
 2. Copy the templates into Ejudge's local template directory. They must be
    readable by the `ejudge` user:

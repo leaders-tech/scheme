@@ -7,7 +7,7 @@ Copy its pure-model approach for another diagram that needs deterministic browse
 import { getValidParsedScheme, type ParsedFile, type SchemeNode } from "./schemeLanguage";
 
 export type SignalValue = 0 | 1;
-export type GateKind = "and" | "or" | "not";
+export type GateKind = "and" | "or" | "not" | "wire";
 export type VisualNodeKind = "input" | "output" | "gate" | "constant";
 
 export type VisualNode = {
@@ -78,6 +78,7 @@ const ROW_GAP = 88;
 const FRAME_PADDING = 30;
 
 const BUILTIN_DELAYS: Record<GateKind, number> = {
+  wire: 0,
   not: 1,
   and: 2,
   or: 2,
@@ -92,7 +93,7 @@ function getScheme(parsed: ParsedFile, name: string) {
 }
 
 function isGate(name: string): name is GateKind {
-  return name === "and" || name === "or" || name === "not";
+  return name === "and" || name === "or" || name === "not" || name === "wire";
 }
 
 export function buildSchemeVisualization(source: string): SchemeVisualization | null {
@@ -321,7 +322,7 @@ export function buildSimulationTimeline(model: SchemeVisualization, inputs: Reco
     }
     scheduledGates.add(target.id);
     const values = (incoming.get(target.id) ?? []).map((inputWire) => inputsForGate.get(inputWire.id) ?? 0);
-    const value: SignalValue = target.gate === "not" ? (values[0] === 1 ? 0 : 1) : target.gate === "and" ? (values.every((item) => item === 1) ? 1 : 0) : (values.some((item) => item === 1) ? 1 : 0);
+    const value: SignalValue = target.gate === "wire" ? values[0] ?? 0 : target.gate === "not" ? (values[0] === 1 ? 0 : 1) : target.gate === "and" ? (values.every((item) => item === 1) ? 1 : 0) : (values.some((item) => item === 1) ? 1 : 0);
     add({ time: event.time + BUILTIN_DELAYS[target.gate!], target: "node", id: target.id, value });
   }
   return timeline.sort((left, right) => left.time - right.time || left.order - right.order).map(({ order: _order, ...event }) => event);

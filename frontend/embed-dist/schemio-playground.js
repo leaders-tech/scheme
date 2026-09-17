@@ -55,7 +55,7 @@ class p extends HTMLElement {
   }
   async mount(e) {
     try {
-      const { mountSchemioPlayground: i } = await import("./chunks/SchemioPlaygroundMount-CHV3XjGt.js"), s = this.getAttribute("storage-key") ?? `schemio-playground:${window.location.pathname}:${this.id || c(this)}`;
+      const { mountSchemioPlayground: i } = await import("./chunks/SchemioPlaygroundMount-DNq324Bf.js"), s = this.getAttribute("storage-key") ?? `schemio-playground:${window.location.pathname}:${this.id || c(this)}`;
       this.cleanup = i(e, {
         initialSource: d(this),
         storageKey: s,

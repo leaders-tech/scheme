@@ -25,17 +25,17 @@ var Wy;
 function vA() {
   return Wy || (Wy = 1, Rh.exports = yA()), Rh.exports;
 }
-var Z = vA(), Bh = { exports: {} }, qr = {}, Nh = { exports: {} }, Lh = {};
+var Q = vA(), Bh = { exports: {} }, qr = {}, Nh = { exports: {} }, Lh = {};
 var Ky;
 function bA() {
   return Ky || (Ky = 1, (function(l) {
-    function t(H, Q) {
+    function t(H, Z) {
       var lt = H.length;
-      H.push(Q);
+      H.push(Z);
       t: for (; 0 < lt; ) {
         var ut = lt - 1 >>> 1, M = H[ut];
-        if (0 < s(M, Q))
-          H[ut] = Q, H[lt] = M, lt = ut;
+        if (0 < s(M, Z))
+          H[ut] = Z, H[lt] = M, lt = ut;
         else break t;
       }
     }
@@ -44,8 +44,8 @@ function bA() {
     }
     function i(H) {
       if (H.length === 0) return null;
-      var Q = H[0], lt = H.pop();
-      if (lt !== Q) {
+      var Z = H[0], lt = H.pop();
+      if (lt !== Z) {
         H[0] = lt;
         t: for (var ut = 0, M = H.length, G = M >>> 1; ut < G; ) {
           var P = 2 * (ut + 1) - 1, J = H[P], rt = P + 1, xt = H[rt];
@@ -56,11 +56,11 @@ function bA() {
           else break t;
         }
       }
-      return Q;
+      return Z;
     }
-    function s(H, Q) {
-      var lt = H.sortIndex - Q.sortIndex;
-      return lt !== 0 ? lt : H.id - Q.id;
+    function s(H, Z) {
+      var lt = H.sortIndex - Z.sortIndex;
+      return lt !== 0 ? lt : H.id - Z.id;
     }
     if (l.unstable_now = void 0, typeof performance == "object" && typeof performance.now == "function") {
       var a = performance;
@@ -75,12 +75,12 @@ function bA() {
     }
     var h = [], m = [], p = 1, y = null, v = 3, S = !1, w = !1, A = !1, k = !1, E = typeof setTimeout == "function" ? setTimeout : null, _ = typeof clearTimeout == "function" ? clearTimeout : null, V = typeof setImmediate < "u" ? setImmediate : null;
     function Y(H) {
-      for (var Q = e(m); Q !== null; ) {
-        if (Q.callback === null) i(m);
-        else if (Q.startTime <= H)
-          i(m), Q.sortIndex = Q.expirationTime, t(h, Q);
+      for (var Z = e(m); Z !== null; ) {
+        if (Z.callback === null) i(m);
+        else if (Z.startTime <= H)
+          i(m), Z.sortIndex = Z.expirationTime, t(h, Z);
         else break;
-        Q = e(m);
+        Z = e(m);
       }
     }
     function T(H) {
@@ -88,8 +88,8 @@ function bA() {
         if (e(h) !== null)
           w = !0, R || (R = !0, et());
         else {
-          var Q = e(m);
-          Q !== null && vt(T, Q.startTime - H);
+          var Z = e(m);
+          Z !== null && vt(T, Z.startTime - H);
         }
     }
     var R = !1, U = -1, I = 5, F = -1;
@@ -100,7 +100,7 @@ function bA() {
       if (k = !1, R) {
         var H = l.unstable_now();
         F = H;
-        var Q = !0;
+        var Z = !0;
         try {
           t: {
             w = !1, A && (A = !1, _(U), U = -1), S = !0;
@@ -115,30 +115,30 @@ function bA() {
                       y.expirationTime <= H
                     );
                     if (H = l.unstable_now(), typeof M == "function") {
-                      y.callback = M, Y(H), Q = !0;
+                      y.callback = M, Y(H), Z = !0;
                       break e;
                     }
                     y === e(h) && i(h), Y(H);
                   } else i(h);
                   y = e(h);
                 }
-                if (y !== null) Q = !0;
+                if (y !== null) Z = !0;
                 else {
                   var G = e(m);
                   G !== null && vt(
                     T,
                     G.startTime - H
-                  ), Q = !1;
+                  ), Z = !1;
                 }
               }
               break t;
             } finally {
               y = null, v = lt, S = !1;
             }
-            Q = void 0;
+            Z = void 0;
           }
         } finally {
-          Q ? et() : R = !1;
+          Z ? et() : R = !1;
         }
       }
     }
@@ -156,10 +156,10 @@ function bA() {
       et = function() {
         E(at, 0);
       };
-    function vt(H, Q) {
+    function vt(H, Z) {
       U = E(function() {
         H(l.unstable_now());
-      }, Q);
+      }, Z);
     }
     l.unstable_IdlePriority = 5, l.unstable_ImmediatePriority = 1, l.unstable_LowPriority = 4, l.unstable_NormalPriority = 3, l.unstable_Profiling = null, l.unstable_UserBlockingPriority = 2, l.unstable_cancelCallback = function(H) {
       H.callback = null;
@@ -174,13 +174,13 @@ function bA() {
         case 1:
         case 2:
         case 3:
-          var Q = 3;
+          var Z = 3;
           break;
         default:
-          Q = v;
+          Z = v;
       }
       var lt = v;
-      v = Q;
+      v = Z;
       try {
         return H();
       } finally {
@@ -188,7 +188,7 @@ function bA() {
       }
     }, l.unstable_requestPaint = function() {
       k = !0;
-    }, l.unstable_runWithPriority = function(H, Q) {
+    }, l.unstable_runWithPriority = function(H, Z) {
       switch (H) {
         case 1:
         case 2:
@@ -202,11 +202,11 @@ function bA() {
       var lt = v;
       v = H;
       try {
-        return Q();
+        return Z();
       } finally {
         v = lt;
       }
-    }, l.unstable_scheduleCallback = function(H, Q, lt) {
+    }, l.unstable_scheduleCallback = function(H, Z, lt) {
       var ut = l.unstable_now();
       switch (typeof lt == "object" && lt !== null ? (lt = lt.delay, lt = typeof lt == "number" && 0 < lt ? ut + lt : ut) : lt = ut, H) {
         case 1:
@@ -226,17 +226,17 @@ function bA() {
       }
       return M = lt + M, H = {
         id: p++,
-        callback: Q,
+        callback: Z,
         priorityLevel: H,
         startTime: lt,
         expirationTime: M,
         sortIndex: -1
       }, lt > ut ? (H.sortIndex = lt, t(m, H), e(h) === null && H === e(m) && (A ? (_(U), U = -1) : A = !0, vt(T, lt - ut))) : (H.sortIndex = M, t(h, H), w || S || (w = !0, R || (R = !0, et()))), H;
     }, l.unstable_shouldYield = ct, l.unstable_wrapCallback = function(H) {
-      var Q = v;
+      var Z = v;
       return function() {
         var lt = v;
-        v = Q;
+        v = Z;
         try {
           return H.apply(this, arguments);
         } finally {
@@ -428,7 +428,7 @@ function xA() {
       return G.call(P, xt, rt++);
     }), J;
   }
-  function Q(M) {
+  function Z(M) {
     if (M._status === -1) {
       var G = M._result;
       G = G(), G.then(
@@ -551,7 +551,7 @@ function xA() {
     return {
       $$typeof: p,
       _payload: { _status: -1, _result: M },
-      _init: Q
+      _init: Z
     };
   }, St.memo = function(M, G) {
     return {
@@ -922,7 +922,7 @@ function CA() {
       }
     return null;
   }
-  var vt = Array.isArray, H = t.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, Q = e.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, lt = {
+  var vt = Array.isArray, H = t.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, Z = e.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, lt = {
     pending: !1,
     data: null,
     method: null,
@@ -1178,15 +1178,15 @@ function CA() {
     return n &= -n, 2 < n ? 8 < n ? (n & 134217727) !== 0 ? 32 : 268435456 : 8 : 2;
   }
   function sp() {
-    var n = Q.p;
+    var n = Z.p;
     return n !== 0 ? n : (n = window.event, n === void 0 ? 32 : Uy(n.type));
   }
   function rw(n, r) {
-    var o = Q.p;
+    var o = Z.p;
     try {
-      return Q.p = n, r();
+      return Z.p = n, r();
     } finally {
-      Q.p = o;
+      Z.p = o;
     }
   }
   var vn = Math.random().toString(36).slice(2), Ae = "__reactFiber$" + vn, Le = "__reactProps$" + vn, Ll = "__reactContainer$" + vn, wc = "__reactEvents$" + vn, aw = "__reactListeners$" + vn, ow = "__reactHandles$" + vn, rp = "__reactResources$" + vn, Ws = "__reactMarker$" + vn;
@@ -3483,8 +3483,8 @@ Error generating stack: ` + o.message + `
     return Qe(o, r) ? o : ts.current !== null ? (n = Tf(n, o, f), Qe(n, r) || (ce = !0), n) : (Cn & 42) === 0 ? (ce = !0, n.memoizedState = o) : (n = X0(), wt.lanes |= n, Rn |= n, r);
   }
   function Gg(n, r, o, f, d) {
-    var g = Q.p;
-    Q.p = g !== 0 && 8 > g ? g : 8;
+    var g = Z.p;
+    Z.p = g !== 0 && 8 > g ? g : 8;
     var b = H.T, x = {};
     H.T = x, Ef(n, !1, r, o);
     try {
@@ -3516,7 +3516,7 @@ Error generating stack: ` + o.message + `
         Je()
       );
     } finally {
-      Q.p = g, H.T = b;
+      Z.p = g, H.T = b;
     }
   }
   function h2() {
@@ -7431,11 +7431,11 @@ Error generating stack: ` + o.message + `
       ), n === Gt && (Ct = Gt = null, Et = 0), cs = r, Nn = n, fs = o, $f = g, th = d, G0 = f, (r.subtreeFlags & 10256) !== 0 || (r.flags & 10256) !== 0 ? (n.callbackNode = null, n.callbackPriority = 0, R2(Ea, function() {
         return ly(), null;
       })) : (n.callbackNode = null, n.callbackPriority = 0), f = (r.flags & 13878) !== 0, (r.subtreeFlags & 13878) !== 0 || f) {
-        f = H.T, H.T = null, d = Q.p, Q.p = 2, b = Lt, Lt |= 4;
+        f = H.T, H.T = null, d = Z.p, Z.p = 2, b = Lt, Lt |= 4;
         try {
           S2(n, r, o);
         } finally {
-          Lt = b, Q.p = d, H.T = f;
+          Lt = b, Z.p = d, H.T = f;
         }
       }
       ge = 1, ty(), ey(), iy();
@@ -7447,8 +7447,8 @@ Error generating stack: ` + o.message + `
       var n = Nn, r = cs, o = (r.flags & 13878) !== 0;
       if ((r.subtreeFlags & 13878) !== 0 || o) {
         o = H.T, H.T = null;
-        var f = Q.p;
-        Q.p = 2;
+        var f = Z.p;
+        Z.p = 2;
         var d = Lt;
         Lt |= 4;
         try {
@@ -7497,7 +7497,7 @@ Error generating stack: ` + o.message + `
           }
           Uo = !!ph, gh = ph = null;
         } finally {
-          Lt = d, Q.p = f, H.T = o;
+          Lt = d, Z.p = f, H.T = o;
         }
       }
       n.current = r, ge = 2;
@@ -7509,14 +7509,14 @@ Error generating stack: ` + o.message + `
       var n = Nn, r = cs, o = (r.flags & 8772) !== 0;
       if ((r.subtreeFlags & 8772) !== 0 || o) {
         o = H.T, H.T = null;
-        var f = Q.p;
-        Q.p = 2;
+        var f = Z.p;
+        Z.p = 2;
         var d = Lt;
         Lt |= 4;
         try {
           B0(n, r.alternate, r);
         } finally {
-          Lt = d, Q.p = f, H.T = o;
+          Lt = d, Z.p = f, H.T = o;
         }
       }
       ge = 3;
@@ -7539,7 +7539,7 @@ Error generating stack: ` + o.message + `
         } catch {
         }
       if (f !== null) {
-        r = H.T, d = Q.p, Q.p = 2, H.T = null;
+        r = H.T, d = Z.p, Z.p = 2, H.T = null;
         try {
           for (var g = n.onRecoverableError, b = 0; b < f.length; b++) {
             var x = f[b];
@@ -7548,7 +7548,7 @@ Error generating stack: ` + o.message + `
             });
           }
         } finally {
-          H.T = r, Q.p = d;
+          H.T = r, Z.p = d;
         }
       }
       (fs & 3) !== 0 && Mo(), Ni(n), d = n.pendingLanes, (o & 4194090) !== 0 && (d & 42) !== 0 ? n === eh ? Mr++ : (Mr = 0, eh = n) : Mr = 0, Tr(0);
@@ -7564,9 +7564,9 @@ Error generating stack: ` + o.message + `
     if (ge !== 5) return !1;
     var n = Nn, r = $f;
     $f = 0;
-    var o = xc(fs), f = H.T, d = Q.p;
+    var o = xc(fs), f = H.T, d = Z.p;
     try {
-      Q.p = 32 > o ? 32 : o, H.T = null, o = th, th = null;
+      Z.p = 32 > o ? 32 : o, H.T = null, o = th, th = null;
       var g = Nn, b = fs;
       if (ge = 0, cs = Nn = null, fs = 0, (Lt & 6) !== 0) throw Error(i(331));
       var x = Lt;
@@ -7582,7 +7582,7 @@ Error generating stack: ` + o.message + `
         }
       return !0;
     } finally {
-      Q.p = d, H.T = f, ny(n, r);
+      Z.p = d, H.T = f, ny(n, r);
     }
   }
   function sy(n, r, o) {
@@ -9168,8 +9168,8 @@ Error generating stack: ` + o.message + `
   function No(n) {
     return typeof n.getRootNode == "function" ? n.getRootNode() : n.nodeType === 9 ? n : n.ownerDocument;
   }
-  var fn = Q.d;
-  Q.d = {
+  var fn = Z.d;
+  Z.d = {
     f: Z2,
     r: I2,
     D: F2,
@@ -9637,21 +9637,21 @@ Error generating stack: ` + o.message + `
   function cA(n, r, o, f) {
     var d = H.T;
     H.T = null;
-    var g = Q.p;
+    var g = Z.p;
     try {
-      Q.p = 2, Mh(n, r, o, f);
+      Z.p = 2, Mh(n, r, o, f);
     } finally {
-      Q.p = g, H.T = d;
+      Z.p = g, H.T = d;
     }
   }
   function fA(n, r, o, f) {
     var d = H.T;
     H.T = null;
-    var g = Q.p;
+    var g = Z.p;
     try {
-      Q.p = 8, Mh(n, r, o, f);
+      Z.p = 8, Mh(n, r, o, f);
     } finally {
-      Q.p = g, H.T = d;
+      Z.p = g, H.T = d;
     }
   }
   function Mh(n, r, o, f) {
@@ -10067,7 +10067,7 @@ Error generating stack: ` + o.message + `
         "19.1.1"
       )
     );
-  Q.findDOMNode = function(n) {
+  Z.findDOMNode = function(n) {
     var r = n._reactInternals;
     if (r === void 0)
       throw typeof n.render == "function" ? Error(i(188)) : (n = Object.keys(n).join(","), Error(i(268, n)));
@@ -18996,22 +18996,22 @@ function Hk(l, t, e) {
   }
   function V(T, R, U) {
     let I = 1e9, F = -1e9, ct = [];
-    function at(yt, vt, H, Q, lt) {
+    function at(yt, vt, H, Z, lt) {
       let ut = l.coordsAtPos(yt, yt == U.to ? -2 : 2), M = l.coordsAtPos(H, H == U.from ? 2 : -2);
-      !ut || !M || (I = Math.min(ut.top, M.top, I), F = Math.max(ut.bottom, M.bottom, F), lt == Yt.LTR ? ct.push(a && vt ? y : ut.left, a && Q ? v : M.right) : ct.push(!a && Q ? y : M.left, !a && vt ? v : ut.right));
+      !ut || !M || (I = Math.min(ut.top, M.top, I), F = Math.max(ut.bottom, M.bottom, F), lt == Yt.LTR ? ct.push(a && vt ? y : ut.left, a && Z ? v : M.right) : ct.push(!a && Z ? y : M.left, !a && vt ? v : ut.right));
     }
     let et = T ?? U.from, dt = R ?? U.to;
     for (let yt of l.visibleRanges)
       if (yt.to > et && yt.from < dt)
         for (let vt = Math.max(yt.from, et), H = Math.min(yt.to, dt); ; ) {
-          let Q = l.state.doc.lineAt(vt);
-          for (let lt of l.bidiSpans(Q)) {
-            let ut = lt.from + Q.from, M = lt.to + Q.from;
+          let Z = l.state.doc.lineAt(vt);
+          for (let lt of l.bidiSpans(Z)) {
+            let ut = lt.from + Z.from, M = lt.to + Z.from;
             if (ut >= H)
               break;
             M > vt && at(Math.max(ut, vt), T == null && ut <= et, Math.min(M, H), R == null && M >= dt, lt.dir);
           }
-          if (vt = Q.to + 1, vt >= H)
+          if (vt = Z.to + 1, vt >= H)
             break;
         }
     return ct.length == 0 && at(et, T == null, dt, R == null, l.textDirection), { top: I, bottom: F, horizontal: ct };
@@ -21585,7 +21585,7 @@ function XM(l) {
         return;
       } else
         throw new RangeError(`Unrecognized record size: ${yt}`);
-    let Q = h[at], lt, ut, M = et - T;
+    let Z = h[at], lt, ut, M = et - T;
     if (dt - et <= s && (ut = k(c.pos - R, F))) {
       let G = new Uint16Array(ut.size - ut.skip), P = c.pos - ut.size, J = G.length;
       for (; c.pos > P; )
@@ -21598,10 +21598,10 @@ function XM(l) {
       for (; c.pos > G; )
         rt >= 0 && c.id == rt && c.size >= 0 ? (c.end <= pt - s && (w(P, J, et, xt, c.end, pt, rt, vt, H), xt = P.length, pt = c.end), c.next()) : ct > 2500 ? v(et, G, P, J) : y(et, G, P, J, rt, ct + 1);
       if (rt >= 0 && xt > 0 && xt < P.length && w(P, J, et, xt, et, pt, rt, vt, H), P.reverse(), J.reverse(), rt > -1 && xt > 0) {
-        let we = S(Q, H);
-        lt = zm(Q, P, J, 0, P.length, 0, dt - et, we, we);
+        let we = S(Z, H);
+        lt = zm(Z, P, J, 0, P.length, 0, dt - et, we, we);
       } else
-        lt = A(Q, P, J, dt - et, vt - dt, H);
+        lt = A(Z, P, J, dt - et, vt - dt, H);
     }
     U.push(lt), I.push(M);
   }
@@ -21663,7 +21663,7 @@ function XM(l) {
       let vt = U.pos - yt;
       if (yt < 0 || vt < dt || U.start < at)
         break;
-      let H = U.id >= u ? 4 : 0, Q = U.start;
+      let H = U.id >= u ? 4 : 0, Z = U.start;
       for (U.next(); U.pos > vt; ) {
         if (U.size < 0)
           if (U.size == -3 || U.size == -4)
@@ -21673,7 +21673,7 @@ function XM(l) {
         else U.id >= u && (H += 4);
         U.next();
       }
-      F = Q, I += yt, ct += H;
+      F = Z, I += yt, ct += H;
     }
     return (R < 0 || I == T) && (et.size = I, et.start = F, et.skip = ct), et.size > 4 ? et : void 0;
   }
@@ -27198,14 +27198,14 @@ function PE(l) {
       i(G, ut);
     }
     s && s(KE(ut));
-  }), Q = WE({
+  }), Z = WE({
     theme: m,
     editable: E,
     readOnly: _,
     placeholder: k,
     indentWithTab: V,
     basicSetup: Y
-  }), lt = [H, vt, ...Q];
+  }), lt = [H, vt, ...Z];
   return u && typeof u == "function" && lt.push(tt.updateListener.of(u)), lt = lt.concat(c), Tt.useLayoutEffect(() => {
     if (U && !at) {
       var ut = {
@@ -27320,13 +27320,13 @@ var JE = ["className", "value", "selection", "extensions", "onChange", "onStatis
     state: at,
     view: et
   }), [ct, dt, at, et]);
-  var vt = Tt.useCallback((Q) => {
-    ct.current = Q, yt(Q);
+  var vt = Tt.useCallback((Z) => {
+    ct.current = Z, yt(Z);
   }, [yt]);
   if (typeof i != "string")
     throw new Error("value must be typeof string but got " + typeof i);
   var H = typeof y == "string" ? "cm-theme-" + y : "cm-theme";
-  return /* @__PURE__ */ Z.jsx("div", yd({
+  return /* @__PURE__ */ Q.jsx("div", yd({
     ref: vt,
     className: "" + H + (e ? " " + e : "")
   }, F));
@@ -27335,6 +27335,7 @@ jx.displayName = "CodeMirror";
 const Zu = {
   zero: { inputs: 0, outputs: 1 },
   one: { inputs: 0, outputs: 1 },
+  wire: { inputs: 1, outputs: 1 },
   not: { inputs: 1, outputs: 1 },
   and: { inputs: 2, outputs: 1 },
   or: { inputs: 2, outputs: 1 }
@@ -27627,6 +27628,8 @@ function aR(l, t) {
     return [0];
   if (l === "one")
     return [1];
+  if (l === "wire")
+    return [t[0] === 1 ? 1 : 0];
   if (l === "not")
     return [t[0] === 1 ? 0 : 1];
   if (l === "and")
@@ -28109,6 +28112,7 @@ function kR() {
   ];
 }
 const Kx = 92, Qx = 56, MR = 164, TR = 88, pu = 30, OR = {
+  wire: 0,
   not: 1,
   and: 2,
   or: 2
@@ -28120,7 +28124,7 @@ function pd(l, t) {
   return e;
 }
 function DR(l) {
-  return l === "and" || l === "or" || l === "not";
+  return l === "and" || l === "or" || l === "not" || l === "wire";
 }
 function ER(l) {
   const t = oR(l);
@@ -28271,7 +28275,7 @@ function LR(l, t) {
     if (A.set(S.id, v.value), u.set(w.id, A), A.size < w.inputCount || c.has(w.id))
       continue;
     c.add(w.id);
-    const k = (s.get(w.id) ?? []).map((_) => A.get(_.id) ?? 0), E = w.gate === "not" ? k[0] === 1 ? 0 : 1 : w.gate === "and" ? k.every((_) => _ === 1) ? 1 : 0 : k.some((_) => _ === 1) ? 1 : 0;
+    const k = (s.get(w.id) ?? []).map((_) => A.get(_.id) ?? 0), E = w.gate === "wire" ? k[0] ?? 0 : w.gate === "not" ? k[0] === 1 ? 0 : 1 : w.gate === "and" ? k.every((_) => _ === 1) ? 1 : 0 : k.some((_) => _ === 1) ? 1 : 0;
     m({ time: v.time + OR[w.gate], target: "node", id: w.id, value: E });
   }
   return a.sort((y, v) => y.time - v.time || y.order - v.order).map(({ order: y, ...v }) => v);
@@ -28294,28 +28298,31 @@ function zR(l, t) {
 }
 function HR({ node: l, value: t }) {
   const e = hm(t), i = { fill: e, stroke: "#cbd5e1", strokeWidth: 2 };
-  return l.gate === "not" ? /* @__PURE__ */ Z.jsxs(Z.Fragment, { children: [
-    /* @__PURE__ */ Z.jsx("polygon", { ...i, points: `${l.x + 10},${l.y + 5} ${l.x + 10},${l.y + 51} ${l.x + 56},${l.y + 28}` }),
-    /* @__PURE__ */ Z.jsx("circle", { cx: l.x + 63, cy: l.y + 28, fill: e, r: "6", stroke: "#cbd5e1", strokeWidth: "2" }),
-    /* @__PURE__ */ Z.jsx("text", { className: "schemio-visualizer__gate-text", x: l.x + 29, y: l.y + 32, children: "NOT" })
-  ] }) : l.gate === "and" ? /* @__PURE__ */ Z.jsxs(Z.Fragment, { children: [
-    /* @__PURE__ */ Z.jsx("path", { ...i, d: `M ${l.x + 7} ${l.y + 4} H ${l.x + 46} A 24 24 0 0 1 ${l.x + 46} ${l.y + 52} H ${l.x + 7} Z` }),
-    /* @__PURE__ */ Z.jsx("text", { className: "schemio-visualizer__gate-text", x: l.x + 31, y: l.y + 32, children: "AND" })
-  ] }) : /* @__PURE__ */ Z.jsxs(Z.Fragment, { children: [
-    /* @__PURE__ */ Z.jsx("path", { ...i, d: `M ${l.x + 7} ${l.y + 4} Q ${l.x + 28} ${l.y + 28} ${l.x + 7} ${l.y + 52} Q ${l.x + 46} ${l.y + 52} ${l.x + 76} ${l.y + 28} Q ${l.x + 46} ${l.y + 4} ${l.x + 7} ${l.y + 4} Z` }),
-    /* @__PURE__ */ Z.jsx("path", { d: `M ${l.x + 7} ${l.y + 4} Q ${l.x + 24} ${l.y + 28} ${l.x + 7} ${l.y + 52}`, fill: "none", stroke: "#cbd5e1", strokeWidth: "2" }),
-    /* @__PURE__ */ Z.jsx("text", { className: "schemio-visualizer__gate-text", x: l.x + 36, y: l.y + 32, children: "OR" })
+  return l.gate === "wire" ? /* @__PURE__ */ Q.jsxs(Q.Fragment, { children: [
+    /* @__PURE__ */ Q.jsx("rect", { ...i, height: "28", rx: "6", width: "68", x: l.x + 8, y: l.y + 14 }),
+    /* @__PURE__ */ Q.jsx("text", { className: "schemio-visualizer__gate-text", x: l.x + 42, y: l.y + 32, children: "WIRE" })
+  ] }) : l.gate === "not" ? /* @__PURE__ */ Q.jsxs(Q.Fragment, { children: [
+    /* @__PURE__ */ Q.jsx("polygon", { ...i, points: `${l.x + 10},${l.y + 5} ${l.x + 10},${l.y + 51} ${l.x + 56},${l.y + 28}` }),
+    /* @__PURE__ */ Q.jsx("circle", { cx: l.x + 63, cy: l.y + 28, fill: e, r: "6", stroke: "#cbd5e1", strokeWidth: "2" }),
+    /* @__PURE__ */ Q.jsx("text", { className: "schemio-visualizer__gate-text", x: l.x + 29, y: l.y + 32, children: "NOT" })
+  ] }) : l.gate === "and" ? /* @__PURE__ */ Q.jsxs(Q.Fragment, { children: [
+    /* @__PURE__ */ Q.jsx("path", { ...i, d: `M ${l.x + 7} ${l.y + 4} H ${l.x + 46} A 24 24 0 0 1 ${l.x + 46} ${l.y + 52} H ${l.x + 7} Z` }),
+    /* @__PURE__ */ Q.jsx("text", { className: "schemio-visualizer__gate-text", x: l.x + 31, y: l.y + 32, children: "AND" })
+  ] }) : /* @__PURE__ */ Q.jsxs(Q.Fragment, { children: [
+    /* @__PURE__ */ Q.jsx("path", { ...i, d: `M ${l.x + 7} ${l.y + 4} Q ${l.x + 28} ${l.y + 28} ${l.x + 7} ${l.y + 52} Q ${l.x + 46} ${l.y + 52} ${l.x + 76} ${l.y + 28} Q ${l.x + 46} ${l.y + 4} ${l.x + 7} ${l.y + 4} Z` }),
+    /* @__PURE__ */ Q.jsx("path", { d: `M ${l.x + 7} ${l.y + 4} Q ${l.x + 24} ${l.y + 28} ${l.x + 7} ${l.y + 52}`, fill: "none", stroke: "#cbd5e1", strokeWidth: "2" }),
+    /* @__PURE__ */ Q.jsx("text", { className: "schemio-visualizer__gate-text", x: l.x + 36, y: l.y + 32, children: "OR" })
   ] });
 }
 function _R({ node: l, value: t }) {
   let e;
-  return l.kind === "gate" ? e = /* @__PURE__ */ Z.jsx(HR, { node: l, value: t }) : l.kind === "constant" ? e = /* @__PURE__ */ Z.jsxs(Z.Fragment, { children: [
-    /* @__PURE__ */ Z.jsx("circle", { cx: l.x + 28, cy: l.y + 28, fill: hm(t), r: "24", stroke: "#cbd5e1", strokeWidth: "2" }),
-    /* @__PURE__ */ Z.jsx("text", { className: "schemio-visualizer__constant-text", x: l.x + 28, y: l.y + 34, children: l.label })
-  ] }) : e = /* @__PURE__ */ Z.jsxs(Z.Fragment, { children: [
-    /* @__PURE__ */ Z.jsx("rect", { className: "schemio-visualizer__port", fill: hm(t), height: "42", rx: "8", width: "82", x: l.x + 5, y: l.y + 7 }),
-    /* @__PURE__ */ Z.jsx("text", { className: "schemio-visualizer__port-text", x: l.x + 46, y: l.y + 33, children: l.label })
-  ] }), /* @__PURE__ */ Z.jsx("g", { "data-node-id": l.id, "data-node-kind": l.kind, children: e });
+  return l.kind === "gate" ? e = /* @__PURE__ */ Q.jsx(HR, { node: l, value: t }) : l.kind === "constant" ? e = /* @__PURE__ */ Q.jsxs(Q.Fragment, { children: [
+    /* @__PURE__ */ Q.jsx("circle", { cx: l.x + 28, cy: l.y + 28, fill: hm(t), r: "24", stroke: "#cbd5e1", strokeWidth: "2" }),
+    /* @__PURE__ */ Q.jsx("text", { className: "schemio-visualizer__constant-text", x: l.x + 28, y: l.y + 34, children: l.label })
+  ] }) : e = /* @__PURE__ */ Q.jsxs(Q.Fragment, { children: [
+    /* @__PURE__ */ Q.jsx("rect", { className: "schemio-visualizer__port", fill: hm(t), height: "42", rx: "8", width: "82", x: l.x + 5, y: l.y + 7 }),
+    /* @__PURE__ */ Q.jsx("text", { className: "schemio-visualizer__port-text", x: l.x + 46, y: l.y + 33, children: l.label })
+  ] }), /* @__PURE__ */ Q.jsx("g", { "data-node-id": l.id, "data-node-kind": l.kind, children: e });
 }
 function UR({ model: l, inputs: t, testName: e, onClose: i }) {
   const [s, a] = Tt.useState(120), [u, c] = Tt.useState({}), [h, m] = Tt.useState({}), [p, y] = Tt.useState(() => Qv(l)), [v, S] = Tt.useState(!1), w = Tt.useRef([]), A = Tt.useRef(null), k = Tt.useCallback(() => {
@@ -28344,31 +28351,31 @@ function UR({ model: l, inputs: t, testName: e, onClose: i }) {
       );
     w.current.push(window.setTimeout(() => S(!1), R * s + 180));
   }, Y = new Map(l.nodes.map((T) => [T.id, T]));
-  return /* @__PURE__ */ Z.jsx("div", { className: "schemio-visualizer", role: "dialog", "aria-label": `Signal visualizer for ${e}`, "aria-modal": "true", children: /* @__PURE__ */ Z.jsxs("div", { className: "schemio-visualizer__panel", children: [
-    /* @__PURE__ */ Z.jsxs("header", { className: "schemio-visualizer__header", children: [
-      /* @__PURE__ */ Z.jsxs("div", { children: [
-        /* @__PURE__ */ Z.jsx("h3", { children: "Signal visualizer" }),
-        /* @__PURE__ */ Z.jsxs("p", { children: [
+  return /* @__PURE__ */ Q.jsx("div", { className: "schemio-visualizer", role: "dialog", "aria-label": `Signal visualizer for ${e}`, "aria-modal": "true", children: /* @__PURE__ */ Q.jsxs("div", { className: "schemio-visualizer__panel", children: [
+    /* @__PURE__ */ Q.jsxs("header", { className: "schemio-visualizer__header", children: [
+      /* @__PURE__ */ Q.jsxs("div", { children: [
+        /* @__PURE__ */ Q.jsx("h3", { children: "Signal visualizer" }),
+        /* @__PURE__ */ Q.jsxs("p", { children: [
           e,
           ". Black means the signal has not reached that part of the scheme yet."
         ] })
       ] }),
-      /* @__PURE__ */ Z.jsx("button", { className: "schemio-visualizer__close", onClick: i, type: "button", children: "Close" })
+      /* @__PURE__ */ Q.jsx("button", { className: "schemio-visualizer__close", onClick: i, type: "button", children: "Close" })
     ] }),
-    /* @__PURE__ */ Z.jsxs("div", { className: "schemio-visualizer__controls", children: [
-      /* @__PURE__ */ Z.jsx("button", { className: "schemio-visualizer__primary", disabled: v, onClick: V, type: "button", children: "Simulate" }),
-      /* @__PURE__ */ Z.jsx("button", { onClick: E, type: "button", children: "Reset" }),
-      /* @__PURE__ */ Z.jsx("button", { onClick: _, type: "button", children: "Fit diagram" }),
-      /* @__PURE__ */ Z.jsxs("label", { children: [
+    /* @__PURE__ */ Q.jsxs("div", { className: "schemio-visualizer__controls", children: [
+      /* @__PURE__ */ Q.jsx("button", { className: "schemio-visualizer__primary", disabled: v, onClick: V, type: "button", children: "Simulate" }),
+      /* @__PURE__ */ Q.jsx("button", { onClick: E, type: "button", children: "Reset" }),
+      /* @__PURE__ */ Q.jsx("button", { onClick: _, type: "button", children: "Fit diagram" }),
+      /* @__PURE__ */ Q.jsxs("label", { children: [
         "Transistor delay: ",
-        /* @__PURE__ */ Z.jsxs("strong", { children: [
+        /* @__PURE__ */ Q.jsxs("strong", { children: [
           s,
           " ms"
         ] }),
-        /* @__PURE__ */ Z.jsx("input", { "aria-label": "Transistor delay", max: "400", min: "40", onChange: (T) => a(Number(T.target.value)), step: "10", type: "range", value: s })
+        /* @__PURE__ */ Q.jsx("input", { "aria-label": "Transistor delay", max: "400", min: "40", onChange: (T) => a(Number(T.target.value)), step: "10", type: "range", value: s })
       ] })
     ] }),
-    /* @__PURE__ */ Z.jsx(
+    /* @__PURE__ */ Q.jsx(
       "svg",
       {
         className: "schemio-visualizer__canvas",
@@ -28396,20 +28403,20 @@ function UR({ model: l, inputs: t, testName: e, onClose: i }) {
           });
         },
         viewBox: `0 0 ${la} ${Pu}`,
-        children: /* @__PURE__ */ Z.jsxs("g", { transform: `translate(${p.x} ${p.y}) scale(${p.scale})`, children: [
-          l.frames.map((T) => /* @__PURE__ */ Z.jsxs("g", { children: [
-            /* @__PURE__ */ Z.jsx("rect", { className: "schemio-visualizer__frame", height: T.height, rx: "14", width: T.width, x: T.x, y: T.y }),
-            /* @__PURE__ */ Z.jsx("text", { className: "schemio-visualizer__frame-label", x: T.x + 12, y: T.y + 20, children: T.label })
+        children: /* @__PURE__ */ Q.jsxs("g", { transform: `translate(${p.x} ${p.y}) scale(${p.scale})`, children: [
+          l.frames.map((T) => /* @__PURE__ */ Q.jsxs("g", { children: [
+            /* @__PURE__ */ Q.jsx("rect", { className: "schemio-visualizer__frame", height: T.height, rx: "14", width: T.width, x: T.x, y: T.y }),
+            /* @__PURE__ */ Q.jsx("text", { className: "schemio-visualizer__frame-label", x: T.x + 12, y: T.y + 20, children: T.label })
           ] }, T.id)),
           l.wires.map((T) => {
             const R = h[T.id];
-            return /* @__PURE__ */ Z.jsx("path", { className: R === void 0 ? "schemio-visualizer__wire" : "schemio-visualizer__wire schemio-visualizer__wire--active", d: zR(Y.get(T.from), Y.get(T.to)), stroke: R === void 0 ? "#334155" : Zx[R] }, T.id);
+            return /* @__PURE__ */ Q.jsx("path", { className: R === void 0 ? "schemio-visualizer__wire" : "schemio-visualizer__wire schemio-visualizer__wire--active", d: zR(Y.get(T.from), Y.get(T.to)), stroke: R === void 0 ? "#334155" : Zx[R] }, T.id);
           }),
-          l.nodes.map((T) => /* @__PURE__ */ Z.jsx(_R, { node: T, value: u[T.id] }, T.id))
+          l.nodes.map((T) => /* @__PURE__ */ Q.jsx(_R, { node: T, value: u[T.id] }, T.id))
         ] })
       }
     ),
-    /* @__PURE__ */ Z.jsx("p", { className: "schemio-visualizer__hint", children: "Scroll to zoom. Drag the diagram to move around." })
+    /* @__PURE__ */ Q.jsx("p", { className: "schemio-visualizer__hint", children: "Scroll to zoom. Drag the diagram to move around." })
   ] }) });
 }
 function Zv(l, t, e) {
@@ -28466,15 +28473,15 @@ function YR({ initialSource: l, storageKey: t, persist: e, readOnly: i, onSource
       )
     );
   };
-  return /* @__PURE__ */ Z.jsxs("section", { className: "schemio-playground", "aria-label": "Schemio playground", children: [
-    /* @__PURE__ */ Z.jsxs("header", { className: "schemio-playground__header", children: [
-      /* @__PURE__ */ Z.jsxs("div", { children: [
-        /* @__PURE__ */ Z.jsx("h2", { children: "Schemio playground" }),
-        /* @__PURE__ */ Z.jsx("p", { children: "The first scheme is the main scheme. Change inputs to see outputs immediately." })
+  return /* @__PURE__ */ Q.jsxs("section", { className: "schemio-playground", "aria-label": "Schemio playground", children: [
+    /* @__PURE__ */ Q.jsxs("header", { className: "schemio-playground__header", children: [
+      /* @__PURE__ */ Q.jsxs("div", { children: [
+        /* @__PURE__ */ Q.jsx("h2", { children: "Schemio playground" }),
+        /* @__PURE__ */ Q.jsx("p", { children: "The first scheme is the main scheme. Change inputs to see outputs immediately." })
       ] }),
-      i ? null : /* @__PURE__ */ Z.jsx("button", { className: "schemio-playground__reset", onClick: k, type: "button", children: "Reset saved code" })
+      i ? null : /* @__PURE__ */ Q.jsx("button", { className: "schemio-playground__reset", onClick: k, type: "button", children: "Reset saved code" })
     ] }),
-    /* @__PURE__ */ Z.jsx("div", { className: "schemio-playground__editor", children: /* @__PURE__ */ Z.jsx(
+    /* @__PURE__ */ Q.jsx("div", { className: "schemio-playground__editor", children: /* @__PURE__ */ Q.jsx(
       jx,
       {
         "aria-label": "Schemio code editor",
@@ -28486,31 +28493,31 @@ function YR({ initialSource: l, storageKey: t, persist: e, readOnly: i, onSource
         value: a
       }
     ) }),
-    y.diagnostics.length > 0 ? /* @__PURE__ */ Z.jsxs("section", { className: "schemio-playground__diagnostics", "aria-live": "polite", children: [
-      /* @__PURE__ */ Z.jsx("h3", { children: "Diagnostics" }),
-      /* @__PURE__ */ Z.jsx("ul", { children: y.diagnostics.map((Y, T) => /* @__PURE__ */ Z.jsx("li", { children: jR(Y.line, Y.column, Y.message) }, `${Y.line}:${Y.column}:${T}`)) })
+    y.diagnostics.length > 0 ? /* @__PURE__ */ Q.jsxs("section", { className: "schemio-playground__diagnostics", "aria-live": "polite", children: [
+      /* @__PURE__ */ Q.jsx("h3", { children: "Diagnostics" }),
+      /* @__PURE__ */ Q.jsx("ul", { children: y.diagnostics.map((Y, T) => /* @__PURE__ */ Q.jsx("li", { children: jR(Y.line, Y.column, Y.message) }, `${Y.line}:${Y.column}:${T}`)) })
     ] }) : null,
-    /* @__PURE__ */ Z.jsxs("section", { className: "schemio-playground__debugger", children: [
-      /* @__PURE__ */ Z.jsxs("div", { className: "schemio-playground__debugger-title", children: [
-        /* @__PURE__ */ Z.jsx("h3", { children: "Live debugger" }),
-        /* @__PURE__ */ Z.jsx("p", { children: y.mainSchemeName ? `Main scheme: ${y.mainSchemeName}` : "Main scheme is not available yet." })
+    /* @__PURE__ */ Q.jsxs("section", { className: "schemio-playground__debugger", children: [
+      /* @__PURE__ */ Q.jsxs("div", { className: "schemio-playground__debugger-title", children: [
+        /* @__PURE__ */ Q.jsx("h3", { children: "Live debugger" }),
+        /* @__PURE__ */ Q.jsx("p", { children: y.mainSchemeName ? `Main scheme: ${y.mainSchemeName}` : "Main scheme is not available yet." })
       ] }),
-      y.isValid ? /* @__PURE__ */ Z.jsxs(Z.Fragment, { children: [
-        /* @__PURE__ */ Z.jsxs("div", { className: "schemio-playground__test-actions", children: [
-          /* @__PURE__ */ Z.jsx("h4", { children: "Test cases" }),
-          /* @__PURE__ */ Z.jsx("button", { className: "schemio-playground__add-test", onClick: E, type: "button", children: "Add test" })
+      y.isValid ? /* @__PURE__ */ Q.jsxs(Q.Fragment, { children: [
+        /* @__PURE__ */ Q.jsxs("div", { className: "schemio-playground__test-actions", children: [
+          /* @__PURE__ */ Q.jsx("h4", { children: "Test cases" }),
+          /* @__PURE__ */ Q.jsx("button", { className: "schemio-playground__add-test", onClick: E, type: "button", children: "Add test" })
         ] }),
-        /* @__PURE__ */ Z.jsxs("div", { className: "schemio-playground__test-header", "aria-hidden": "true", children: [
-          /* @__PURE__ */ Z.jsx("span", { children: "Test" }),
-          /* @__PURE__ */ Z.jsx("span", { children: "Inputs" }),
-          /* @__PURE__ */ Z.jsx("span", { children: "Outputs" })
+        /* @__PURE__ */ Q.jsxs("div", { className: "schemio-playground__test-header", "aria-hidden": "true", children: [
+          /* @__PURE__ */ Q.jsx("span", { children: "Test" }),
+          /* @__PURE__ */ Q.jsx("span", { children: "Inputs" }),
+          /* @__PURE__ */ Q.jsx("span", { children: "Outputs" })
         ] }),
-        /* @__PURE__ */ Z.jsx("div", { className: "schemio-playground__test-list", children: c.map((Y, T) => /* @__PURE__ */ Z.jsxs("div", { className: "schemio-playground__test-case", children: [
-          /* @__PURE__ */ Z.jsxs("span", { className: "schemio-playground__test-number", children: [
+        /* @__PURE__ */ Q.jsx("div", { className: "schemio-playground__test-list", children: c.map((Y, T) => /* @__PURE__ */ Q.jsxs("div", { className: "schemio-playground__test-case", children: [
+          /* @__PURE__ */ Q.jsxs("span", { className: "schemio-playground__test-number", children: [
             "Test ",
             T + 1
           ] }),
-          /* @__PURE__ */ Z.jsx("div", { className: "schemio-playground__signal-list", "aria-label": `Test ${T + 1} inputs`, children: y.inputs.map((R) => /* @__PURE__ */ Z.jsxs(
+          /* @__PURE__ */ Q.jsx("div", { className: "schemio-playground__signal-list", "aria-label": `Test ${T + 1} inputs`, children: y.inputs.map((R) => /* @__PURE__ */ Q.jsxs(
             "button",
             {
               "aria-label": `Test ${T + 1}: ${R} ${Y[R] ?? 0}`,
@@ -28518,26 +28525,26 @@ function YR({ initialSource: l, storageKey: t, persist: e, readOnly: i, onSource
               onClick: () => V(T, R),
               type: "button",
               children: [
-                /* @__PURE__ */ Z.jsx("span", { children: R }),
-                /* @__PURE__ */ Z.jsx("strong", { children: Y[R] ?? 0 })
+                /* @__PURE__ */ Q.jsx("span", { children: R }),
+                /* @__PURE__ */ Q.jsx("strong", { children: Y[R] ?? 0 })
               ]
             },
             R
           )) }),
-          /* @__PURE__ */ Z.jsx("div", { className: "schemio-playground__signal-list", "aria-label": `Test ${T + 1} outputs`, children: y.outputs.map((R) => /* @__PURE__ */ Z.jsxs(
+          /* @__PURE__ */ Q.jsx("div", { className: "schemio-playground__signal-list", "aria-label": `Test ${T + 1} outputs`, children: y.outputs.map((R) => /* @__PURE__ */ Q.jsxs(
             "div",
             {
               "aria-label": `Test ${T + 1}: ${R} ${S[T]?.outputs[R] ?? 0}`,
               className: "schemio-playground__bit schemio-playground__output",
               children: [
-                /* @__PURE__ */ Z.jsx("span", { children: R }),
-                /* @__PURE__ */ Z.jsx("strong", { children: S[T]?.outputs[R] ?? 0 })
+                /* @__PURE__ */ Q.jsx("span", { children: R }),
+                /* @__PURE__ */ Q.jsx("strong", { children: S[T]?.outputs[R] ?? 0 })
               ]
             },
             R
           )) }),
-          c.length > 1 ? /* @__PURE__ */ Z.jsx("button", { "aria-label": `Remove test ${T + 1}`, className: "schemio-playground__remove-test", onClick: () => _(T), type: "button", children: "Remove" }) : null,
-          v ? /* @__PURE__ */ Z.jsx(
+          c.length > 1 ? /* @__PURE__ */ Q.jsx("button", { "aria-label": `Remove test ${T + 1}`, className: "schemio-playground__remove-test", onClick: () => _(T), type: "button", children: "Remove" }) : null,
+          v ? /* @__PURE__ */ Q.jsx(
             "button",
             {
               "aria-label": `Visualize test ${T + 1}`,
@@ -28548,14 +28555,14 @@ function YR({ initialSource: l, storageKey: t, persist: e, readOnly: i, onSource
             }
           ) : null
         ] }, T)) })
-      ] }) : /* @__PURE__ */ Z.jsx("p", { className: "schemio-playground__blocked", children: "Fix the errors before the debugger can run." })
+      ] }) : /* @__PURE__ */ Q.jsx("p", { className: "schemio-playground__blocked", children: "Fix the errors before the debugger can run." })
     ] }),
-    m && v ? /* @__PURE__ */ Z.jsx(UR, { inputs: m.inputs, model: v, onClose: () => p(null), testName: m.name }) : null
+    m && v ? /* @__PURE__ */ Q.jsx(UR, { inputs: m.inputs, model: v, onClose: () => p(null), testName: m.name }) : null
   ] });
 }
 function WR(l, t) {
   const e = MA.createRoot(l);
-  return e.render(/* @__PURE__ */ Z.jsx(YR, { ...t })), { unmount: () => e.unmount() };
+  return e.render(/* @__PURE__ */ Q.jsx(YR, { ...t })), { unmount: () => e.unmount() };
 }
 export {
   WR as mountSchemioPlayground

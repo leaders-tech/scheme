@@ -34,7 +34,7 @@ end
     expect(evaluateMainScheme(source, { a: 1, b: 1 })?.outputs).toEqual({ result: 0 });
   });
 
-  it("supports zero and one built-in schemes", () => {
+  it("supports constants and the wire built-in scheme", () => {
     const source = `
 scheme () main (left right):
  () zero (left)
@@ -43,6 +43,22 @@ end
 `;
 
     expect(evaluateMainScheme(source, {})?.outputs).toEqual({ left: 0, right: 1 });
+
+    const identity = `
+scheme (x) main (out):
+ (x) wire (out)
+end
+`;
+    expect(evaluateMainScheme(identity, { x: 0 })?.outputs).toEqual({ out: 0 });
+    expect(evaluateMainScheme(identity, { x: 1 })?.outputs).toEqual({ out: 1 });
+
+    const wrongArity = analyzeSchemeSource(`
+scheme (left right) main (out):
+ (left right) wire (out)
+end
+`);
+    expect(wrongArity.isValid).toBe(false);
+    expect(wrongArity.diagnostics.map((item) => item.message)).toContain('Scheme "wire" expects 1 input(s), got 2.');
   });
 
   it("accepts comments and a Unix shebang", () => {

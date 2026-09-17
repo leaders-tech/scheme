@@ -12,6 +12,7 @@ from dataclasses import dataclass
 BUILTIN_ARITY: dict[str, tuple[int, int]] = {
     "zero": (0, 1),
     "one": (0, 1),
+    "wire": (1, 1),
     "not": (1, 1),
     "and": (2, 1),
     "or": (2, 1),
@@ -476,6 +477,8 @@ def run_built_in(name: str, inputs: list[int]) -> list[int]:
         return [0]
     if name == "one":
         return [1]
+    if name == "wire":
+        return [inputs[0]]
     if name == "not":
         return [0 if inputs[0] == 1 else 1]
     if name == "and":

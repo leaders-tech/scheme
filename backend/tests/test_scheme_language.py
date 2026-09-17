@@ -47,6 +47,19 @@ def test_backend_accepts_comments_and_a_unix_shebang() -> None:
     assert evaluate_main_scheme(parsed, {"a": 0}) == [1]
 
 
+def test_backend_wire_passes_its_single_input_to_the_output() -> None:
+    parsed, diagnostics = parse_and_validate_main_scheme(
+        "scheme (x) main (out):\n"
+        " (x) wire (out)\n"
+        "end\n"
+    )
+
+    assert diagnostics == []
+    assert parsed is not None
+    assert evaluate_main_scheme(parsed, {"x": 0}) == [0]
+    assert evaluate_main_scheme(parsed, {"x": 1}) == [1]
+
+
 def test_backend_reports_duplicate_writes() -> None:
     _, diagnostics = parse_and_validate_main_scheme(
         "\n".join(

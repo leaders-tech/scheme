@@ -46,6 +46,19 @@ end
     expect(gateEvents.map((event) => event.value)).toEqual([1, 0, 1]);
   });
 
+  it("shows wire as a zero-delay identity connection", () => {
+    const model = buildSchemeVisualization(`scheme (x) main (out):
+ (x) wire (out)
+end
+`)!;
+    const timeline = buildSimulationTimeline(model, { x: 1 });
+    const wireGate = model.nodes.find((node) => node.gate === "wire")!;
+    const event = timeline.find((item) => item.target === "node" && item.id === wireGate.id);
+
+    expect(wireGate.label).toBe("WIRE");
+    expect(event).toMatchObject({ time: 0, value: 1 });
+  });
+
   it("does not build a graph for invalid source text", () => {
     expect(buildSchemeVisualization("scheme () broken ():")) .toBeNull();
   });

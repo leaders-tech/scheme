@@ -100,6 +100,7 @@ export type EditorSymbolData = {
 const BUILTIN_ARITY: Record<string, { inputs: number; outputs: number }> = {
   zero: { inputs: 0, outputs: 1 },
   one: { inputs: 0, outputs: 1 },
+  wire: { inputs: 1, outputs: 1 },
   not: { inputs: 1, outputs: 1 },
   and: { inputs: 2, outputs: 1 },
   or: { inputs: 2, outputs: 1 },
@@ -548,6 +549,9 @@ function runBuiltIn(name: string, inputValues: number[]): number[] {
   }
   if (name === "one") {
     return [1];
+  }
+  if (name === "wire") {
+    return [inputValues[0] === 1 ? 1 : 0];
   }
   if (name === "not") {
     return [inputValues[0] === 1 ? 0 : 1];

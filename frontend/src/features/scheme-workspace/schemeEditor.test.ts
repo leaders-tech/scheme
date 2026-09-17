@@ -61,7 +61,7 @@ end
 
     const offset = source.indexOf("(a) \n") + 4;
     const labels = collectSchemeCompletions(source, offset).map((item) => item.label);
-    expect(labels).toEqual(expect.arrayContaining(["helper", "not", "and", "or"]));
+    expect(labels).toEqual(expect.arrayContaining(["helper", "wire", "not", "and", "or"]));
   });
 
   it("suggests only structure tokens after a scheme header", () => {

@@ -44,6 +44,14 @@ function wirePath(from: VisualNode, to: VisualNode) {
 function GateShape({ node, value }: { node: VisualNode; value: SignalValue | undefined }) {
   const fill = nodeFill(value);
   const common = { fill, stroke: "#cbd5e1", strokeWidth: 2 };
+  if (node.gate === "wire") {
+    return (
+      <>
+        <rect {...common} height="28" rx="6" width="68" x={node.x + 8} y={node.y + 14} />
+        <text className="schemio-visualizer__gate-text" x={node.x + 42} y={node.y + 32}>WIRE</text>
+      </>
+    );
+  }
   if (node.gate === "not") {
     return (
       <>
