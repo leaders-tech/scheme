@@ -3,7 +3,7 @@ import "./playground/schemio-playground.js";
 
 function openExample(section) {
   const editor = document.createElement("schemio-playground");
-  editor.setAttribute("data-language-version", "vectors-v1");
+  editor.setAttribute("data-language-version", document.body.dataset.languageVersion ?? "scalar-v1");
   editor.setAttribute("storage-key", "schemio-handbook:" + section.id);
   const source = document.createElement("script");
   source.type = "text/plain";
@@ -22,4 +22,4 @@ for (const block of document.querySelectorAll("pre")) {
   link.addEventListener("click", () => openExample(section));
   block.after(link);
 }
-openExample(document.querySelector("#first"));
+openExample(document.querySelector("main section"));

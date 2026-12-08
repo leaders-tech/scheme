@@ -1,37 +1,59 @@
-/* Styles the student handbook. Edit its layout and colors here. Copy for a related guide. */
+/* Styles the handbook in the course portal's palette. Edit for layout changes. Copy for a related guide. */
+:root {
+  --navy: #023048;
+  --red: #c1111e;
+  --link: #075985;
+  --border: #d6e1e8;
+  --ui: Roboto, system-ui, sans-serif;
+  --lesson: "Computer Modern Serif", "Latin Modern Roman", Georgia, serif;
+  color: #26343b;
+  background: #f3f5f4;
+  font: 16px/1.6 var(--ui);
+}
 * { box-sizing: border-box; }
+body { margin: 0; }
 html { scroll-padding-top: 1.5rem; }
-body { margin: 0; color: #172f30; background: #fcfcf8; font: 1rem/1.65 "Source Sans 3", system-ui, sans-serif; }
-header { display: flex; align-items: baseline; gap: 1.2rem; padding: 1rem max(5vw, calc((100vw - 1200px)/2)); background: #123b39; color: white; }
-header strong { font-size: 1.5rem; letter-spacing: -.05em; }
-header a { margin-left: auto; color: white; }
-header span { color: #cbe0d9; }
-a { color: #086155; text-underline-offset: .2em; }
-a:focus-visible { outline: 3px solid #d88a24; outline-offset: 3px; }
+a { color: var(--link); text-underline-offset: .2em; }
+a:focus-visible { outline: 3px solid #659aba; outline-offset: 3px; }
 .skip { position: absolute; top: -5rem; padding: .5rem; background: white; }
 .skip:focus { top: 0; }
-.layout { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: clamp(2rem, 6vw, 6rem); max-width: 1200px; margin: auto; padding: 3rem 4vw; }
-nav { align-self: start; position: sticky; top: 2rem; display: grid; gap: .35rem; padding-left: 1rem; border-left: 2px solid #c5d6cd; }
-nav strong { margin-bottom: .4rem; }
-nav a { text-decoration: none; }
-nav a:hover { text-decoration: underline; }
-h1, section > h2 { font-family: "Source Sans 3", system-ui, sans-serif; line-height: 1.12; letter-spacing: -.045em; }
-h1 { margin: 0; font-size: clamp(2.5rem, 5vw, 4rem); }
-section { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #c5d6cd; }
-section > h2 { margin: 0; font-size: 2rem; }
-.intro { font-size: 1.2rem; max-width: 62ch; }
-p { max-width: 72ch; }
-code { font: .93em/1.55 ui-monospace, monospace; }
-pre { overflow-x: auto; padding: 1rem 1.3rem; background: #173b39; color: #edf9ee; border-radius: .4rem; margin-bottom: .55rem; }
-.run, #selection { font-weight: 650; }
-.try { background: #eaf3ec; padding: .8rem 1rem; border-left: 3px solid #54896b; }
+header { background: white; border-top: 4px solid var(--navy); border-bottom: 1px solid var(--border); }
+.masthead, .layout { max-width: 77rem; margin: auto; padding-inline: clamp(1rem, 4vw, 3rem); }
+.masthead { display: flex; align-items: center; gap: 1rem; min-height: 4rem; }
+.brand { color: var(--navy); font: bold 1.65rem Georgia, serif; text-decoration: none; }
+.masthead span { color: #4f6069; padding-left: 1rem; border-left: 1px solid var(--border); }
+.masthead nav { align-self: stretch; display: flex; margin-left: auto; gap: .75rem; }
+.masthead nav a { display: grid; align-items: center; padding: .5rem; border-bottom: 3px solid transparent; text-decoration: none; font-weight: 600; }
+.masthead a[aria-current] { border-color: var(--red); color: var(--navy); }
+.layout { display: grid; grid-template-columns: 13rem minmax(0, 1fr); align-items: start; gap: 1.5rem; padding-block: 2rem; }
+.contents, main { background: white; border: 1px solid var(--border); box-shadow: 0 1px 2px rgb(2 48 72 / 5%), 0 12px 30px rgb(2 48 72 / 7%); }
+.contents { position: sticky; top: 1rem; display: grid; padding: 1rem; border-radius: 1.1rem; }
+.contents strong { color: var(--navy); padding: .35rem .65rem; }
+.contents a { padding: .3rem .65rem; text-decoration: none; font-size: .94rem; border-radius: .4rem; }
+.contents a:hover, .masthead nav a:hover { background: #f0f9ff; }
+main { min-width: 0; padding: clamp(1.25rem, 4vw, 3.5rem); border-radius: 1.5rem; font: 1.12rem/1.6 var(--lesson); }
+h1, section > h2 { color: var(--navy); font-family: "Roboto Slab", Georgia, serif; line-height: 1.16; }
+h1 { margin: 0; font-size: clamp(2.15rem, 4vw, 3.25rem); }
+section { margin-top: 2rem; padding-top: 1.65rem; border-top: 1px solid var(--border); }
+section > h2 { margin: 0; font-size: 1.65rem; }
+.intro { font-size: 1.23rem; color: #4f6069; }
+code { font: .88em/1.5 "Cascadia Mono", ui-monospace, monospace; }
+p code, td code { background: #edf1f3; color: #12394d; border-radius: .25rem; padding: .08em .25em; }
+pre { overflow-x: auto; padding: 1rem 1.2rem; background: #f9fafb; color: #12394d; border: 1px solid var(--border); border-radius: .65rem; margin-bottom: .65rem; }
+.run { display: inline-block; padding: .4rem .8rem; border-radius: .65rem; background: var(--navy); color: white; text-decoration: none; font: 600 .9rem/1.6 var(--ui); }
+.run:hover { background: var(--link); }
+.try { background: #f0f9ff; padding: .8rem 1rem; border-left: 3px solid #659aba; }
 table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
-th, td { padding: .45rem .65rem; border-bottom: 1px solid #cbd9ce; text-align: left; vertical-align: top; }
-th { background: #eaf0e9; }
+th, td { padding: .45rem .65rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { background: #edf1f3; color: var(--navy); font: 600 .94rem/1.5 var(--ui); }
+#selection { color: var(--navy); font: 600 .95rem/1.5 var(--ui); }
 schemio-playground { display: block; min-height: 18rem; }
 @media (max-width: 760px) {
-  .layout { display: block; padding: 1.5rem 1rem; }
-  nav { position: static; grid-template-columns: repeat(2, 1fr); margin-bottom: 2rem; }
-  nav strong { grid-column: 1 / -1; }
-  header { gap: .7rem; font-size: .85rem; }
+  .layout { display: block; padding-block: 1rem; }
+  .contents { position: static; grid-template-columns: repeat(2, 1fr); margin-bottom: 1rem; }
+  .contents strong { grid-column: 1 / -1; }
+  .masthead { gap: .5rem; flex-wrap: wrap; }
+  .masthead span { padding-left: .5rem; font-size: .85rem; }
+  .masthead nav { gap: .2rem; }
+  main { padding: 1.15rem; }
 }

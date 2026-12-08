@@ -428,7 +428,7 @@ Do not put `COOKIE_SECRET`, API keys, tokens, or passwords in `.docker.env`.
 
 ## Schemio student handbook
 
-The English lessons and gate reference live in [frontend/schemio-doc](frontend/schemio-doc/index.html).
+The English lessons and gate reference live in [the Schemio handbook](https://leaders.tech/schemio-doc/index.html).
 To preview the standalone site, run these commands from the repository root:
 
 ```bash
