@@ -1,0 +1,37 @@
+/* Styles the student handbook. Edit its layout and colors here. Copy for a related guide. */
+* { box-sizing: border-box; }
+html { scroll-padding-top: 1.5rem; }
+body { margin: 0; color: #172f30; background: #fcfcf8; font: 1rem/1.65 "Source Sans 3", system-ui, sans-serif; }
+header { display: flex; align-items: baseline; gap: 1.2rem; padding: 1rem max(5vw, calc((100vw - 1200px)/2)); background: #123b39; color: white; }
+header strong { font-size: 1.5rem; letter-spacing: -.05em; }
+header a { margin-left: auto; color: white; }
+header span { color: #cbe0d9; }
+a { color: #086155; text-underline-offset: .2em; }
+a:focus-visible { outline: 3px solid #d88a24; outline-offset: 3px; }
+.skip { position: absolute; top: -5rem; padding: .5rem; background: white; }
+.skip:focus { top: 0; }
+.layout { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: clamp(2rem, 6vw, 6rem); max-width: 1200px; margin: auto; padding: 3rem 4vw; }
+nav { align-self: start; position: sticky; top: 2rem; display: grid; gap: .35rem; padding-left: 1rem; border-left: 2px solid #c5d6cd; }
+nav strong { margin-bottom: .4rem; }
+nav a { text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+h1, section > h2 { font-family: "Source Sans 3", system-ui, sans-serif; line-height: 1.12; letter-spacing: -.045em; }
+h1 { margin: 0; font-size: clamp(2.5rem, 5vw, 4rem); }
+section { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #c5d6cd; }
+section > h2 { margin: 0; font-size: 2rem; }
+.intro { font-size: 1.2rem; max-width: 62ch; }
+p { max-width: 72ch; }
+code { font: .93em/1.55 ui-monospace, monospace; }
+pre { overflow-x: auto; padding: 1rem 1.3rem; background: #173b39; color: #edf9ee; border-radius: .4rem; margin-bottom: .55rem; }
+.run, #selection { font-weight: 650; }
+.try { background: #eaf3ec; padding: .8rem 1rem; border-left: 3px solid #54896b; }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+th, td { padding: .45rem .65rem; border-bottom: 1px solid #cbd9ce; text-align: left; vertical-align: top; }
+th { background: #eaf0e9; }
+schemio-playground { display: block; min-height: 18rem; }
+@media (max-width: 760px) {
+  .layout { display: block; padding: 1.5rem 1rem; }
+  nav { position: static; grid-template-columns: repeat(2, 1fr); margin-bottom: 2rem; }
+  nav strong { grid-column: 1 / -1; }
+  header { gap: .7rem; font-size: .85rem; }
+}

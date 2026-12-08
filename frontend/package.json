@@ -35,6 +35,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:playground": "tsc -b && vite build --config vite.playground.config.ts",
+    "build:docs": "tsc -b && vite build --config vite.playground.config.ts --outDir schemio-doc/playground",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

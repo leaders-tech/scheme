@@ -425,3 +425,20 @@ Add this secret in the tlfpaas Secrets UI before deploying:
 | `COOKIE_SECRET` | Secret key for signing cookies — use a long random string |
 
 Do not put `COOKIE_SECRET`, API keys, tokens, or passwords in `.docker.env`.
+
+## Schemio student handbook
+
+The English lessons and gate reference live in [frontend/schemio-doc](frontend/schemio-doc/index.html).
+To preview the standalone site, run these commands from the repository root:
+
+```bash
+cd frontend
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+Open [the handbook](http://127.0.0.1:8080/schemio-doc/index.html). To publish it,
+copy the complete `schemio-doc/` folder, including its bundled `playground/`
+directory, to the static host. It needs no backend, account or external assets.
+
+The checked-in playground supports vectors-v1. After changing the vectors-v1 editor,
+refresh this bundle with `cd frontend && npm run build:docs` and run `make test`.

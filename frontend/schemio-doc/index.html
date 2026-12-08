@@ -1,0 +1,117 @@
+<!doctype html>
+<!-- Student handbook. Edit lessons when Schemio changes. Copy a section to add a lesson. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Learn to build logic circuits in Schemio. Read short lessons, try every gate and test your own circuits in the playground.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./guide.css">
+  <script type="module" src="./guide.js"></script>
+  <title>Schemio · Circuit handbook</title>
+</head>
+<body>
+<a class="skip" href="#main">Skip to lessons</a>
+<header><strong>Schemio</strong><span>Circuit handbook</span><a href="#playground">Playground ↗</a></header>
+<div class="layout">
+<nav aria-label="Contents">
+  <strong>Contents</strong>
+  <a href="#first">Your first circuit</a><a href="#gates">Gate reference</a>
+  <a href="#helpers">Wires and helpers</a><a href="#vectors">Vectors and each</a>
+  <a href="#slices">Bits and slices</a><a href="#reductions">Any and all</a>
+  <a href="#debug">Fix a circuit</a><a href="#playground">Playground</a>
+</nav>
+<main id="main">
+<h1>Build a logic circuit</h1>
+<p class="intro">A door sensor sends one bit. A lamp reads one bit. With Schemio you can wire them together, change the input and see when the lamp lights up.</p>
+<section id="first"><h2>Your first circuit</h2>
+<p>Imagine a sensor that sends <b>1</b> when a door is open and <b>0</b> when it is closed. We want the lamp on when the door is closed. A <code>not</code> gate flips the bit.</p>
+<pre><code>scheme (open) door_lamp (lamp):
+  (open) not (lamp)  # Flip the sensor bit
+end</code></pre>
+<p>Read the first line from left to right. <code>(open)</code> lists the inputs, <code>door_lamp</code> names the circuit and <code>(lamp)</code> lists the outputs. The colon starts the wiring. Each connection names the incoming wires, the gate and the outgoing wires. <code>end</code> closes the circuit. Text after <code>#</code> is a comment.</p>
+<p class="try"><b>Try it.</b> At input 0 the lamp should show 1. Click the input bit to open the door. What happens to the lamp?</p></section>
+
+<section id="gates"><h2>Gate reference</h2>
+<p>A wire carries either 0 or 1. A gate reads its inputs and drives its output. These are all six built-in gates for single bits.</p>
+<table><thead><tr><th>Connection</th><th>What reaches y?</th></tr></thead><tbody>
+<tr><td><code>() zero (y)</code></td><td>Always 0</td></tr><tr><td><code>() one (y)</code></td><td>Always 1</td></tr>
+<tr><td><code>(a) wire (y)</code></td><td>The bit on a</td></tr><tr><td><code>(a) not (y)</code></td><td>The opposite bit</td></tr>
+<tr><td><code>(a b) and (y)</code></td><td>1 when both inputs are 1</td></tr><tr><td><code>(a b) or (y)</code></td><td>1 when at least one input is 1</td></tr>
+</tbody></table>
+<pre><code>scheme (a b) gates (low high copy flip both either):
+  () zero (low)
+  () one (high)
+  (a) wire (copy)
+  (a) not (flip)
+  (a b) and (both)
+  (a b) or (either)
+end</code></pre>
+<p>A truth table lists every possible input. Use <b>Add test</b> in the playground to compare your results with these four rows.</p>
+<table><thead><tr><th>a</th><th>b</th><th>both</th><th>either</th></tr></thead>
+<tbody><tr><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>0</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>1</td><td>1</td></tr></tbody></table></section>
+
+<section id="helpers"><h2>Wires and helpers</h2>
+<p>Can you tell when two switches disagree? At least one switch must be on, and they cannot both be on. Call this rule <code>different</code>. Use <code>local</code> just after the header to name the wires that carry the intermediate answers.</p>
+<pre><code>scheme (left right) switches (lamp):
+  (left right) different (lamp)
+end
+
+scheme (a b) different (out):
+  local either both apart
+  (a b) or (either)
+  (a b) and (both)
+  (both) not (apart)
+  (either apart) and (out)
+end</code></pre>
+<p>The first scheme is the one you test. It can call helpers defined below it. A call matches ports from left to right, so <code>left</code> connects to <code>a</code> and <code>right</code> to <code>b</code>. Separate names with spaces. Use letters, digits and underscores in names. Use <code>() one (high)</code> for a constant; a bare <code>1</code> in a port list names a wire.</p>
+<p class="try"><b>Try it.</b> Turn on just the left switch, then turn on the right one too. Use <b>Visualize test 1</b> to follow the wires and explain why the lamp goes out.</p></section>
+
+<section id="vectors"><h2>Vectors and each</h2>
+<p>Four lamps can share one enable switch. Bundle their four input wires into a <em>vector</em>. The declaration <code>[3:0]x</code> gives it four bits, numbered 3, 2, 1 and 0. Write <code>each</code> to connect a copy of a single-bit gate or scalar-port helper at every position.</p>
+<pre><code>scheme ([3:0]x enable) lights ([3:0]y):
+  each (x enable) and (y)
+end</code></pre>
+<p>One input of every gate reads the same <code>enable</code> wire. The other input reads its own bit of <code>x</code>. The vector inputs and outputs of an <code>each</code> call must have the same width, and every output must be a vector or slice.</p>
+<p class="try"><b>Try it.</b> Set x[3] and x[1] to 1. With enable at 0 you get 0000. Switch enable to 1 and read y from high to low. You should see 1010.</p></section>
+
+<section id="slices"><h2>Bits and slices</h2>
+<p>Pick one wire with <code>x[2]</code> or a bundle with <code>x[3:2]</code>. Both ends of a range count. Write the higher index first and stay inside the declared range. Put the range before the name when declaring a vector and after the name when selecting wires.</p>
+<pre><code>scheme ([3:0]x) rearrange ([3:0]y top):
+  (x[3]) wire (top)
+  (x[3:2]) copy_pair (y[1:0])
+  (x[1:0]) copy_pair (y[3:2])
+end
+
+scheme ([1:0]a) copy_pair ([1:0]b):
+  each (a) wire (b)
+end</code></pre>
+<p>A helper with vector ports takes a normal call. Its ports must match in kind and width. Bits connect from high to low even if the index numbers differ. The two calls above drive separate halves of y. You can also build a vector one bit at a time by wiring a separate signal to each output bit.</p>
+<p class="try"><b>Try it.</b> Set x to 1000. The output y should be 0010 and top should be 1. Which input bit lights up y[3]?</p></section>
+
+<section id="reductions"><h2>Any and all</h2>
+<p>A quiz team has four ready buttons. Use <code>|</code> to ask whether anyone is ready and <code>&amp;</code> to ask whether everyone is ready. Each operation turns a whole vector into a single bit.</p>
+<pre><code>scheme ([3:0]ready) team (any all):
+  (ready) | (any)
+  (ready) &amp; (all)
+end</code></pre>
+<p class="try"><b>Try it.</b> Turn on one button. Only any should light up. Turn on the other three and check all. Then change both ranges of interest by selecting <code>ready[3:2]</code> in the two calls. Which buttons matter now?</p></section>
+
+<section id="debug"><h2>Fix a circuit</h2>
+<p>Read the first message under <b>Diagnostics</b>, fix that connection, then check again.</p>
+<table><thead><tr><th>What to check</th><th>How to fix it</th></tr></thead><tbody>
+<tr><td>Unknown signal</td><td>Check its spelling and declare intermediate wires with <code>local</code>.</td></tr>
+<tr><td>Missing or extra ports</td><td>Count the inputs and outputs in the gate reference or helper header.</td></tr>
+<tr><td>Wrong kind or width</td><td><code>x[2]</code> is a single bit. <code>x[2:2]</code> is a one-bit vector. Choose the form your gate expects.</td></tr>
+<tr><td>Missing or double driver</td><td>Give each output bit one source. Check whether two slices overlap. An input already has its value.</td></tr>
+<tr><td>Cycle</td><td>Trace the wire backwards. Break any path that feeds a gate's output back into its own inputs. Helpers must also finish without calling themselves.</td></tr>
+</tbody></table>
+<p>Connections describe hardware. Moving a line earlier or later does not add a delay. Every output depends on the current inputs.</p></section>
+
+<section id="playground"><h2>Playground</h2>
+<p>Edit the code, click an input bit and watch the outputs change. Add a test to keep another input combination on screen. Choose <b>Visualize test 1</b> to see the circuit diagram.</p>
+<p id="selection" aria-live="polite"></p><div id="editor"></div>
+<noscript>Enable JavaScript to run the playground. All lessons and examples are available above.</noscript>
+</section>
+</main></div>
+</body></html>
