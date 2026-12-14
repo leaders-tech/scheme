@@ -1,0 +1,24 @@
+(* Schemio vectors-v1 grammar. Edit with docs/schemelang.md and the parser. *)
+file = trivia, scheme_def, { trivia, scheme_def }, trivia ;
+scheme_def = "scheme", trivia, decls, trivia, identifier, trivia, decls, trivia,
+             ":", trivia, [ local ], { statement, trivia }, "end" ;
+local = "local", gap, declaration, { gap, declaration }, trivia ;
+decls = "(", trivia, [ declaration, { gap, declaration } ], trivia, ")" ;
+declaration = [ range, trivia ], identifier ;
+range = "[", trivia, decimal, trivia, ":", trivia, decimal, trivia, "]" ;
+statement = [ "each", trivia ], refs, trivia, callable, trivia, refs ;
+callable = identifier | "&" | "|" ;
+refs = "(", trivia, [ reference, { gap, reference } ], trivia, ")" ;
+reference = identifier, [ trivia, select ] ;
+select = "[", trivia, decimal, trivia, [ ":", trivia, decimal, trivia ], "]" ;
+identifier = ident_char, { ident_char } ;
+ident_char = letter | digit | "_" ;
+decimal = digit, { digit } ;
+trivia = { whitespace | comment } ;
+gap = ( whitespace | comment ), trivia ;
+whitespace = " " | "\t" | "\r" | "\n" ;
+comment = "#", { any Unicode character except CR and LF } ;
+
+(* Exact reserved words are scheme, local, end, each. Ranges and slices are
+   descending and in bounds. Index => Scalar; slice => Vector. Normal calls use
+   exact kind/width ports; each repeats scalar-port blocks; & and | are reductions. *)

@@ -4,7 +4,7 @@ Edit it when visual gates, layout, or the teaching delay model changes.
 Copy its pure-model approach for another diagram that needs deterministic browser animation.
 */
 
-import { getValidParsedScheme, type ParsedFile, type SchemeNode } from "./schemeLanguage";
+import { getFlatCircuit, getValidParsedScheme, type ParsedFile, type SchemeNode } from "./schemeLanguage";
 
 export type SignalValue = 0 | 1;
 export type GateKind = "and" | "or" | "not" | "wire";
@@ -97,6 +97,10 @@ function isGate(name: string): name is GateKind {
 }
 
 export function buildSchemeVisualization(source: string): SchemeVisualization | null {
+  const flat = getFlatCircuit(source);
+  if (flat && /[\[\]&|]|\beach\b/.test(source)) {
+    return buildFlattenedVectorVisualization(flat);
+  }
   const parsed = getValidParsedScheme(source);
   if (!parsed?.schemes[0]) {
     return null;
@@ -207,6 +211,46 @@ export function buildSchemeVisualization(source: string): SchemeVisualization | 
   const laidOutFrames = layoutFrames(frames, laidOutNodes);
   const bounds = findBounds(laidOutNodes, laidOutFrames);
   return { nodes: laidOutNodes, wires, frames: laidOutFrames, inputNodeIds: main.inputIds, bounds };
+}
+
+/* The vector view draws the validated scalar expansion, never guessed bundle wiring. */
+function buildFlattenedVectorVisualization(circuit: NonNullable<ReturnType<typeof getFlatCircuit>>): SchemeVisualization {
+  const nodes: VisualNode[] = [];
+  const wires: VisualWire[] = [];
+  const inputNodeIds: Record<string, string> = {};
+  const producers = new Map<number, string>();
+  let serial = 1;
+  const next = (prefix: string) => `${prefix}-${serial++}`;
+  const add = (node: Omit<VisualNode, "id" | "x" | "y">) => {
+    const id = next("node");
+    nodes.push({ ...node, id, x: 0, y: 0 });
+    return id;
+  };
+  const wire = (from: string, to: string) => wires.push({ id: next("wire"), from, to });
+
+  circuit.inputNets.forEach((net, index) => {
+    const id = add({ kind: "input", label: circuit.inputLabels[index], inputCount: 0, isSource: true, inputName: circuit.inputLabels[index] });
+    producers.set(net, id);
+    inputNodeIds[circuit.inputLabels[index]] = id;
+  });
+  circuit.operations.forEach((operation) => {
+    const gate = operation.kind === "zero" || operation.kind === "one"
+      ? add({ kind: "constant", label: operation.kind === "one" ? "1" : "0", value: operation.kind === "one" ? 1 : 0, inputCount: 0, isSource: true })
+      : add({ kind: "gate", label: operation.kind.toUpperCase(), gate: operation.kind, inputCount: operation.inputs.length, isSource: false });
+    producers.set(operation.output, gate);
+  });
+  // A gate can use a bit produced by a later line.
+  circuit.operations.forEach((operation) => {
+    const gate = producers.get(operation.output)!;
+    operation.inputs.forEach((net) => wire(producers.get(net)!, gate));
+  });
+  circuit.outputNets.forEach((net, index) => {
+    const output = add({ kind: "output", label: circuit.outputLabels[index], inputCount: 1, isSource: false });
+    const producer = producers.get(net);
+    if (producer) wire(producer, output);
+  });
+  const laidOutNodes = layoutNodes(nodes, wires);
+  return { nodes: laidOutNodes, wires, frames: [], inputNodeIds, bounds: findBounds(laidOutNodes, []) };
 }
 
 function layoutNodes(nodes: VisualNode[], wires: VisualWire[]) {

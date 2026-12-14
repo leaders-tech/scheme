@@ -5,9 +5,22 @@ Copy this file as a starting point when you add another parser-level frontend te
 */
 
 import { describe, expect, it } from "vitest";
+import reversePopcount from "../../../../schemio/tests/fixtures/reverse_popcount.sch?raw";
 import { analyzeSchemeSource, collectEditorSymbols, collectSchemeNames, collectVisibleSignalsAtOffset, evaluateMainScheme } from "./schemeLanguage";
 
 describe("schemeLanguage", () => {
+  it("counts all four inputs with connections in reverse order", () => {
+    for (let row = 0; row < 16; row++) {
+      const [a, b, c, d] = row.toString(2).padStart(4, "0").split("").map(Number) as (0 | 1)[];
+      const count = a + b + c + d;
+      expect(evaluateMainScheme(reversePopcount, { a, b, c, d })?.outputs).toEqual({
+        four: (count >> 2) & 1,
+        two: (count >> 1) & 1,
+        one: count & 1,
+      });
+    }
+  });
+
   it("uses the first scheme as the main scheme and evaluates helper schemes", () => {
     const source = `
 scheme (a b) main (result):
@@ -73,6 +86,30 @@ end # done
     expect(evaluateMainScheme(source, { a: 0 })?.outputs).toEqual({ out: 1 });
   });
 
+  it("elaborates vectors, each lanes, and balanced reductions into flat bit ports", () => {
+    const source = `scheme ([3:0]x seed) main ([3:0]y any all):
+ (seed) wire (y[3])
+ each (y[3:1]) not (y[2:0])
+ (x) | (any)
+ (x) & (all)
+end
+`;
+    const analysis = analyzeSchemeSource(source);
+    expect(analysis.isValid).toBe(true);
+    expect(analysis.inputs).toEqual(["x[3]", "x[2]", "x[1]", "x[0]", "seed"]);
+    expect(analysis.inputPorts?.[0]).toMatchObject({ name: "x", kind: "vector", width: 4 });
+    expect(evaluateMainScheme(source, { "x[3]": 1, "x[2]": 0, "x[1]": 0, "x[0]": 0, seed: 1 })?.outputs).toEqual({ "y[3]": 1, "y[2]": 0, "y[1]": 1, "y[0]": 0, any: 1, all: 0 });
+  });
+
+  it("keeps width-one vectors distinct from scalar ports", () => {
+    const analysis = analyzeSchemeSource(`scheme ([0:0]x) main (y):
+ (x) not (y)
+end
+`);
+    expect(analysis.isValid).toBe(false);
+    expect(analysis.diagnostics.some((item) => item.category === "PORT_KIND")).toBe(true);
+  });
+
   it("reports recursive usage as an error", () => {
     const source = `
 scheme (x) a (out):
@@ -99,7 +136,7 @@ end
     const analysis = analyzeSchemeSource(source);
     expect(analysis.isValid).toBe(false);
     expect(analysis.diagnostics.map((item) => item.message)).toEqual(
-      expect.arrayContaining(['Unknown scheme "unknown".', 'Signal "missing" is not declared in scheme "main".']),
+      expect.arrayContaining(['Unknown scheme "unknown".', 'Signal "missing" is not declared.']),
     );
   });
 
@@ -118,8 +155,8 @@ end
     expect(analysis.isValid).toBe(false);
     expect(analysis.diagnostics.map((item) => item.message)).toEqual(
       expect.arrayContaining([
-        'Signal "temp" can only be written once in scheme "main".',
-        'Signal "out" can only be written once in scheme "main".',
+        'Signal bit "main.temp" can only be written once.',
+        'Signal bit "main.out" can only be written once.',
       ]),
     );
   });
@@ -135,7 +172,7 @@ end
     const analysis = analyzeSchemeSource(source);
     expect(analysis.isValid).toBe(false);
     expect(analysis.diagnostics.map((item) => item.message)).toEqual(
-      expect.arrayContaining(['Local signal "temp" is used as an input, but no statement writes to it in scheme "main".']),
+      expect.arrayContaining(['Local bit "main.temp" is read but has no driver.']),
     );
   });
 
@@ -151,7 +188,7 @@ end
 
     const analysis = analyzeSchemeSource(source);
     expect(analysis.isValid).toBe(false);
-    expect(analysis.diagnostics.some((item) => item.message.includes('Signal graph in scheme "main" must be acyclic.'))).toBe(true);
+    expect(analysis.diagnostics.some((item) => item.message.includes("Signal graph must be acyclic."))).toBe(true);
   });
 
   it("collects helper names and visible signals for editor tooling", () => {

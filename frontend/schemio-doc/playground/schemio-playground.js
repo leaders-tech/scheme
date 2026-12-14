@@ -60,7 +60,7 @@ class h extends HTMLElement {
         e.textContent = `This page needs Schemio language version "${o}". Install a compatible playground asset.`;
         return;
       }
-      const { mountSchemioPlayground: s } = await import("./chunks/SchemioPlaygroundMount-B-fWg4az.js"), i = this.getAttribute("storage-key") ?? `schemio-playground:${window.location.pathname}:${this.id || p(this)}`;
+      const { mountSchemioPlayground: s } = await import("./chunks/SchemioPlaygroundMount-Ct4HF0AH.js"), i = this.getAttribute("storage-key") ?? `schemio-playground:${window.location.pathname}:${this.id || p(this)}`;
       this.cleanup = s(e, {
         initialSource: c(this),
         storageKey: i,

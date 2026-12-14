@@ -10,7 +10,7 @@ import { Prec, RangeSetBuilder, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, keymap, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { BUILTIN_SCHEME_NAMES, collectEditorSymbols } from "./schemeLanguage";
 
-type ScannedTokenType = "word" | "lparen" | "rparen" | "colon" | "comment";
+type ScannedTokenType = "word" | "lparen" | "rparen" | "colon" | "lbracket" | "rbracket" | "amp" | "pipe" | "comment";
 
 type ScannedToken = {
   type: ScannedTokenType;
@@ -46,7 +46,7 @@ type EditorCursorContext =
   | { kind: "statement-callee" }
   | { kind: "statement-output-list" };
 
-const KEYWORDS = ["scheme", "local", "end"] as const;
+const KEYWORDS = ["scheme", "local", "end", "each"] as const;
 
 const TOKEN_CLASS_NAMES: Record<SchemeHighlightToken["kind"], string> = {
   keyword: "cm-scheme-keyword",
@@ -87,6 +87,21 @@ function scanTokens(source: string): ScannedToken[] {
     }
     if (char === ":") {
       tokens.push({ type: "colon", value: char, from: index, to: index + 1 });
+      index += 1;
+      continue;
+    }
+    if (char === "[") {
+      tokens.push({ type: "lbracket", value: char, from: index, to: index + 1 });
+      index += 1;
+      continue;
+    }
+    if (char === "]") {
+      tokens.push({ type: "rbracket", value: char, from: index, to: index + 1 });
+      index += 1;
+      continue;
+    }
+    if (char === "&" || char === "|") {
+      tokens.push({ type: char === "&" ? "amp" : "pipe", value: char, from: index, to: index + 1 });
       index += 1;
       continue;
     }

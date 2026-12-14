@@ -8,6 +8,36 @@ import { expect, test } from "@playwright/test";
 
 const storageKey = "schemio-playground-demo-xor";
 
+test("standalone playground executes vectors-v1 bits and reductions in the browser", async ({ page }) => {
+  const vectorSource = `scheme ([3:0]x) main ([3:0]y any all):
+ local [3:0]copy
+ each (copy) not (y)
+ (x) | (any)
+ (x) & (all)
+ each (x) wire (copy)
+end
+`;
+  await page.goto("/schemio-playground-demo.html");
+  await page.evaluate(
+    ({ key, source }) => window.localStorage.setItem(key, source),
+    { key: storageKey, source: vectorSource },
+  );
+  await page.reload();
+  const playground = page.locator("schemio-playground");
+  await expect(playground.getByRole("heading", { name: "Diagnostics" })).toHaveCount(0);
+  await expect(playground.getByLabel("Test 1: x[3] 0")).toBeVisible();
+  await expect(playground.getByLabel("Test 1: y[3] 1")).toBeVisible();
+  await playground.getByRole("button", { name: "Test 1: x[3] 0" }).click();
+  await expect(playground.getByLabel("Test 1: y[3] 0")).toBeVisible();
+  await expect(playground.getByLabel("Test 1: any 1")).toBeVisible();
+  await expect(playground.getByLabel("Test 1: all 0")).toBeVisible();
+  await playground.getByRole("button", { name: "Visualize test 1" }).click();
+  const dialog = playground.getByRole("dialog", { name: "Signal visualizer for Test 1" });
+  await expect(dialog.locator("g[data-node-kind=gate]")).toHaveCount(14);
+  await dialog.getByRole("button", { name: "Simulate" }).click();
+  await expect(dialog.locator('g[data-node-kind="output"]').filter({ hasText: "y[3]" }).locator("rect")).toHaveAttribute("fill", "#f87171");
+});
+
 test("standalone playground restores code and evaluates separate test cases", async ({ page }) => {
   const browserErrors: string[] = [];
   const failedResponses: string[] = [];

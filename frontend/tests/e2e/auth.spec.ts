@@ -145,7 +145,7 @@ test("public admin can create task and student can submit it", async ({ page }) 
   const editor = page.locator(".cm-content").first();
   await editor.click();
   await page.keyboard.type(
-    "scheme (a b) main (z):\n local x1 x2 x3\n (a b) or (x1)\n (a b) and (x2)\n (x2) not (x3)\n (x1 x3) and (z)\nend",
+    "scheme (a b) main (z):\n local x1 x2 x3\n (x1 x3) and (z)\n (x2) not (x3)\n (a b) or (x1)\n (a b) and (x2)\nend",
   );
   await expect(page.getByText("Saved")).toBeVisible();
 

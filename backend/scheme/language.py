@@ -7,6 +7,7 @@ Copy this file as a starting point when you add another tiny deterministic langu
 from __future__ import annotations
 
 from dataclasses import dataclass
+from graphlib import TopologicalSorter
 
 
 BUILTIN_ARITY: dict[str, tuple[int, int]] = {
@@ -268,6 +269,8 @@ def analyze_signal_flow(scheme: SchemeNode, diagnostics: list[SchemeDiagnostic])
 
     for statement in scheme.statements:
         for output in statement.outputs.items:
+            if output.name in refs_by_name and output.name not in writable:
+                diagnostics.append(SchemeDiagnostic(line=output.line, column=output.column, message=f'Input "{output.name}" is read-only.'))
             if output.name in writable:
                 if output.name in produced:
                     diagnostics.append(
@@ -458,6 +461,8 @@ def parse_and_validate_main_scheme(source: str) -> tuple[ParsedMainScheme | None
     diagnostics = analyze_program(parsed)
     if diagnostics:
         return None, diagnostics
+    for scheme in parsed.schemes:
+        scheme.statements = order_by_dependencies(scheme.statements)
     if not parsed.schemes:
         return None, [SchemeDiagnostic(line=1, column=1, message='File must contain at least one "scheme" definition.')]
     main = parsed.schemes[0]
@@ -470,6 +475,16 @@ def parse_and_validate_main_scheme(source: str) -> tuple[ParsedMainScheme | None
         ),
         [],
     )
+
+
+def order_by_dependencies(statements: list[StatementNode]) -> list[StatementNode]:
+    """Schedule each connection once, after all connections that supply its inputs."""
+    drivers = {signal.name: index for index, statement in enumerate(statements) for signal in statement.outputs.items}
+    dependencies = {
+        index: {drivers[signal.name] for signal in statement.inputs.items if signal.name in drivers}
+        for index, statement in enumerate(statements)
+    }
+    return [statements[index] for index in TopologicalSorter(dependencies).static_order()]
 
 
 def run_built_in(name: str, inputs: list[int]) -> list[int]:

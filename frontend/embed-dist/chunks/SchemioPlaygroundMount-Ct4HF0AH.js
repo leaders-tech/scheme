@@ -27476,7 +27476,14 @@ function pn(l) {
   return l.range ? Array.from({ length: l.range.high - l.range.low + 1 }, (t, e) => `${l.name}[${l.range.high - e}]`) : [l.name];
 }
 function Zb(l) {
-  return l.map((t) => ({ name: t.name, kind: t.range ? "vector" : "scalar", high: t.range?.high ?? null, low: t.range?.low ?? null, width: t.range ? t.range.high - t.range.low + 1 : 1, bits: pn(t) }));
+  return l.map((t) => ({
+    name: t.name,
+    kind: t.range ? "vector" : "scalar",
+    high: t.range?.high ?? null,
+    low: t.range?.low ?? null,
+    width: t.range ? t.range.high - t.range.low + 1 : 1,
+    bits: pn(t)
+  }));
 }
 function Ib(l, t) {
   return Array.from({ length: l }, (e, i) => ({ name: `${t}${i}`, line: 1, column: 1, from: 0, to: 0 }));
@@ -27498,7 +27505,12 @@ class Pb {
   startScope(t, e, i, s) {
     const a = /* @__PURE__ */ new Map();
     for (const u of [...t.inputs.items, ...t.outputs.items, ...t.locals]) {
-      const h = e.get(u.name) ?? i.get(u.name) ?? pn(u).map((d) => this.addNet(`${s ? t.name.name : `${t.name.name}#${this.serial}`}.${d}`, t.inputs.items.some((p) => p.name === u.name) ? "input" : t.outputs.items.some((p) => p.name === u.name) ? "output" : "local"));
+      const h = e.get(u.name) ?? i.get(u.name) ?? pn(u).map(
+        (d) => this.addNet(
+          `${s ? t.name.name : `${t.name.name}#${this.serial}`}.${d}`,
+          t.inputs.items.some((p) => p.name === u.name) ? "input" : t.outputs.items.some((p) => p.name === u.name) ? "output" : "local"
+        )
+      );
       a.set(u.name, { range: u.range, bits: h });
     }
     return a;
@@ -27533,7 +27545,9 @@ class Pb {
   }
   arity(t, e, i, s, a) {
     let u = !0;
-    return e.length !== s && (this.diagnostics.push(Xt(`Scheme "${t.callee.name}" expects ${s} input(s), got ${e.length}.`, t.callee, "ARITY")), u = !1), i.length !== a && (this.diagnostics.push(Xt(`Scheme "${t.callee.name}" expects ${a} output(s), got ${i.length}.`, t.callee, "ARITY")), u = !1), u;
+    return e.length !== s && (this.diagnostics.push(Xt(`Scheme "${t.callee.name}" expects ${s} input(s), got ${e.length}.`, t.callee, "ARITY")), u = !1), i.length !== a && (this.diagnostics.push(
+      Xt(`Scheme "${t.callee.name}" expects ${a} output(s), got ${i.length}.`, t.callee, "ARITY")
+    ), u = !1), u;
   }
   lower(t, e) {
     const i = e.callee.name === "&" || e.callee.name === "|", s = Jm[e.callee.name], a = this.byName.get(e.callee.name);
@@ -27556,7 +27570,11 @@ class Pb {
     }), i;
   }
   normal(t, e, i, s, a, u) {
-    !this.arity(t, i, s, a.length, u.length) || !this.ports(i, a) || !this.ports(s, u) || (e.builtIn ? this.pushBuiltin(t.callee, i, s) : this.instantiate(e.index, new Map(a.map((c, h) => [c.name, i[h].bits])), new Map(u.map((c, h) => [c.name, s[h].bits]))));
+    !this.arity(t, i, s, a.length, u.length) || !this.ports(i, a) || !this.ports(s, u) || (e.builtIn ? this.pushBuiltin(t.callee, i, s) : this.instantiate(
+      e.index,
+      new Map(a.map((c, h) => [c.name, i[h].bits])),
+      new Map(u.map((c, h) => [c.name, s[h].bits]))
+    ));
   }
   each(t, e, i, s, a, u) {
     if (!this.arity(t, i, s, a.length, u.length)) return;
@@ -27580,7 +27598,11 @@ class Pb {
     }
     for (let d = 0; d < h; d += 1) {
       const p = i.map((b) => ({ ...b, kind: "Scalar", bits: [b.kind === "Vector" ? b.bits[d] : b.bits[0]] })), y = s.map((b) => ({ ...b, kind: "Scalar", bits: [b.bits[d]] }));
-      e.builtIn ? this.pushBuiltin(t.callee, p, y) : this.instantiate(e.index, new Map(a.map((b, S) => [b.name, p[S].bits])), new Map(u.map((b, S) => [b.name, y[S].bits])));
+      e.builtIn ? this.pushBuiltin(t.callee, p, y) : this.instantiate(
+        e.index,
+        new Map(a.map((b, S) => [b.name, p[S].bits])),
+        new Map(u.map((b, S) => [b.name, y[S].bits]))
+      );
     }
   }
   reduction(t, e, i) {
@@ -27611,7 +27633,12 @@ class Pb {
     this.push(t, [u, c], i, s);
   }
   pushBuiltin(t, e, i) {
-    this.push(t.name, e.map((s) => s.bits[0]), i[0].bits[0], t);
+    this.push(
+      t.name,
+      e.map((s) => s.bits[0]),
+      i[0].bits[0],
+      t
+    );
   }
   push(t, e, i, s) {
     if (this.nets[i].role === "input") {
@@ -27680,15 +27707,58 @@ function pR(l) {
     const y = i.nets[p].driver, b = y === void 0 ? 0 : Math.max(0, ...i.operations[y].inputs.map(d)) + (/[not]|and|or/.test(i.operations[y].kind) && i.operations[y].kind !== "wire" ? 1 : 0);
     return h[p] = b, b;
   };
-  return { circuit: { nets: i.nets, operations: i.operations, inputNets: u, outputNets: c, inputLabels: a.inputs.items.flatMap(pn), outputLabels: a.outputs.items.flatMap(pn), primitiveGateCount: i.operations.filter((p) => ["not", "and", "or"].includes(p.kind)).length, outputDepth: Math.max(0, ...c.map(d)) }, diagnostics: [] };
+  return {
+    circuit: {
+      nets: i.nets,
+      operations: i.operations,
+      inputNets: u,
+      outputNets: c,
+      inputLabels: a.inputs.items.flatMap(pn),
+      outputLabels: a.outputs.items.flatMap(pn),
+      primitiveGateCount: i.operations.filter((p) => ["not", "and", "or"].includes(p.kind)).length,
+      outputDepth: Math.max(0, ...c.map(d))
+    },
+    diagnostics: []
+  };
 }
 function wa(l) {
-  if (!l.trim()) return { mainSchemeName: null, inputs: [], outputs: [], inputPorts: [], outputPorts: [], diagnostics: [Xt("File is empty. Add at least one scheme definition.", { line: 1, column: 1, from: 0, to: 0 }, "PARSE")], isValid: !1, parsed: null, circuit: null };
+  if (!l.trim())
+    return {
+      mainSchemeName: null,
+      inputs: [],
+      outputs: [],
+      inputPorts: [],
+      outputPorts: [],
+      diagnostics: [Xt("File is empty. Add at least one scheme definition.", { line: 1, column: 1, from: 0, to: 0 }, "PARSE")],
+      isValid: !1,
+      parsed: null,
+      circuit: null
+    };
   try {
     const t = Zx(l), e = pR(t), i = t.schemes[0];
-    return { mainSchemeName: i.name.name, inputs: i.inputs.items.flatMap(pn), outputs: i.outputs.items.flatMap(pn), inputPorts: Zb(i.inputs.items), outputPorts: Zb(i.outputs.items), diagnostics: e.diagnostics, isValid: e.diagnostics.length === 0, parsed: t, circuit: e.circuit };
+    return {
+      mainSchemeName: i.name.name,
+      inputs: i.inputs.items.flatMap(pn),
+      outputs: i.outputs.items.flatMap(pn),
+      inputPorts: Zb(i.inputs.items),
+      outputPorts: Zb(i.outputs.items),
+      diagnostics: e.diagnostics,
+      isValid: e.diagnostics.length === 0,
+      parsed: t,
+      circuit: e.circuit
+    };
   } catch (t) {
-    return { mainSchemeName: null, inputs: [], outputs: [], inputPorts: [], outputPorts: [], diagnostics: [t.diagnostic], isValid: !1, parsed: null, circuit: null };
+    return {
+      mainSchemeName: null,
+      inputs: [],
+      outputs: [],
+      inputPorts: [],
+      outputPorts: [],
+      diagnostics: [t.diagnostic],
+      isValid: !1,
+      parsed: null,
+      circuit: null
+    };
   }
 }
 function gR(l) {
@@ -27716,7 +27786,25 @@ function bR(l, t) {
   return { outputs: Object.fromEntries(i.outputLabels.map((c, h) => [c, u(i.outputNets[h])])) };
 }
 function vR(l) {
-  return l.schemes.map((t) => ({ name: t.name.name, start: t.start, end: t.end, inputs: t.inputs.items.flatMap(pn), outputs: t.outputs.items.flatMap(pn), locals: t.locals.flatMap(pn), schemeNameRefs: [t.name, ...t.statements.map((e) => e.callee)].map((e) => ({ name: e.name, from: e.from, to: e.to })), signalRefs: [...t.inputs.items, ...t.outputs.items, ...t.locals, ...t.statements.flatMap((e) => [...e.inputs.items, ...e.outputs.items])].map((e) => ({ name: e.name, from: e.from, to: e.to })) }));
+  return l.schemes.map((t) => ({
+    name: t.name.name,
+    start: t.start,
+    end: t.end,
+    inputs: t.inputs.items.flatMap(pn),
+    outputs: t.outputs.items.flatMap(pn),
+    locals: t.locals.flatMap(pn),
+    schemeNameRefs: [t.name, ...t.statements.map((e) => e.callee)].map((e) => ({
+      name: e.name,
+      from: e.from,
+      to: e.to
+    })),
+    signalRefs: [
+      ...t.inputs.items,
+      ...t.outputs.items,
+      ...t.locals,
+      ...t.statements.flatMap((e) => [...e.inputs.items, ...e.outputs.items])
+    ].map((e) => ({ name: e.name, from: e.from, to: e.to }))
+  }));
 }
 function yc(l, t) {
   let e = [];
@@ -27726,14 +27814,31 @@ function yc(l, t) {
     const a = /\bscheme\s*\(([^)]*)\)\s*([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*:/g;
     let u;
     for (; u = a.exec(l); ) {
-      const c = u.index, h = c + u[0].lastIndexOf(u[2]), d = (b) => Array.from(b.matchAll(/[A-Za-z0-9_]+(?:\s*\[[^\]]*\])?/g)).map((S) => S[0].replace(/\s*\[[^\]]*\]$/, "")), y = l.slice(a.lastIndex, l.indexOf(`
+      const c = u.index, h = c + u[0].lastIndexOf(u[2]), d = (b) => Array.from(b.matchAll(/[A-Za-z0-9_]+(?:\s*\[[^\]]*\])?/g)).map((S) => S[0].replace(/\s*\[[^\]]*\]$/, "")), y = l.slice(
+        a.lastIndex,
+        l.indexOf(`
 (`, a.lastIndex) === -1 ? l.length : l.indexOf(`
-(`, a.lastIndex)).match(/\blocal\s+([^\n(]+)/);
-      e.push({ name: u[2], start: c, end: l.length, inputs: d(u[1]), outputs: d(u[3]), locals: y ? d(y[1]) : [], schemeNameRefs: [{ name: u[2], from: h, to: h + u[2].length }], signalRefs: [] });
+(`, a.lastIndex)
+      ).match(/\blocal\s+([^\n(]+)/);
+      e.push({
+        name: u[2],
+        start: c,
+        end: l.length,
+        inputs: d(u[1]),
+        outputs: d(u[3]),
+        locals: y ? d(y[1]) : [],
+        schemeNameRefs: [{ name: u[2], from: h, to: h + u[2].length }],
+        signalRefs: []
+      });
     }
   }
   const i = e.slice(1).map((a) => a.name).filter((a, u, c) => !pc.includes(a) && c.indexOf(a) === u), s = [...e].reverse().find((a) => t >= a.start && t <= a.end) ?? null;
-  return { helperSchemeNames: i, schemes: e, activeScheme: s, visibleSignals: s ? [.../* @__PURE__ */ new Set([...s.inputs, ...s.outputs, ...s.locals])] : [] };
+  return {
+    helperSchemeNames: i,
+    schemes: e,
+    activeScheme: s,
+    visibleSignals: s ? [.../* @__PURE__ */ new Set([...s.inputs, ...s.outputs, ...s.locals])] : []
+  };
 }
 const SR = ["scheme", "local", "end", "each"], xR = {
   keyword: "cm-scheme-keyword",
@@ -28162,10 +28267,10 @@ function UR(l) {
     s.set(p, b), i[l.inputLabels[y]] = b;
   }), l.operations.forEach((p) => {
     const y = p.kind === "zero" || p.kind === "one" ? c({ kind: "constant", label: p.kind === "one" ? "1" : "0", value: p.kind === "one" ? 1 : 0, inputCount: 0, isSource: !0 }) : c({ kind: "gate", label: p.kind.toUpperCase(), gate: p.kind, inputCount: p.inputs.length, isSource: !1 });
-    p.inputs.forEach((b) => {
-      const S = s.get(b);
-      S && h(S, y);
-    }), s.set(p.output, y);
+    s.set(p.output, y);
+  }), l.operations.forEach((p) => {
+    const y = s.get(p.output);
+    p.inputs.forEach((b) => h(s.get(b), y));
   }), l.outputNets.forEach((p, y) => {
     const b = c({ kind: "output", label: l.outputLabels[y], inputCount: 1, isSource: !1 }), S = s.get(p);
     S && h(S, b);

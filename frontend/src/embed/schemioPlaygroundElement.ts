@@ -25,6 +25,7 @@ type MountPlayground = (host: HTMLElement, options: {
   persist: boolean;
   readOnly: boolean;
   onSourceChange: (source: string, isValid: boolean) => void;
+  languageVersion?: "scalar-v1" | "vectors-v1";
 }) => PlaygroundMount;
 
 export function normaliseEmbeddedSource(source: string) {
@@ -107,6 +108,11 @@ class SchemioPlaygroundElement extends HTMLElement {
 
   private async mount(host: HTMLElement) {
     try {
+      const requestedLanguage = this.getAttribute("data-language-version") ?? "scalar-v1";
+      if (requestedLanguage !== "scalar-v1" && requestedLanguage !== "vectors-v1") {
+        host.textContent = `This page needs Schemio language version "${requestedLanguage}". Install a compatible playground asset.`;
+        return;
+      }
       const { mountSchemioPlayground } = (await import("./SchemioPlaygroundMount")) as { mountSchemioPlayground: MountPlayground };
       const storageKey = this.getAttribute("storage-key") ?? `schemio-playground:${window.location.pathname}:${this.id || elementPosition(this)}`;
       this.cleanup = mountSchemioPlayground(host, {
@@ -114,6 +120,7 @@ class SchemioPlaygroundElement extends HTMLElement {
         storageKey,
         persist: this.getAttribute("storage") !== "off",
         readOnly: this.hasAttribute("readonly"),
+        languageVersion: requestedLanguage,
         onSourceChange: (source, isValid) => {
           this.dispatchEvent(new CustomEvent("schemio-change", { bubbles: true, composed: true, detail: { source, isValid } }));
         },

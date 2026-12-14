@@ -18,6 +18,7 @@ export type SchemioPlaygroundProps = {
   persist: boolean;
   readOnly: boolean;
   onSourceChange: (source: string, isValid: boolean) => void;
+  languageVersion?: "scalar-v1" | "vectors-v1";
 };
 
 function readSavedSource(storageKey: string, initialSource: string, persist: boolean) {
@@ -61,7 +62,7 @@ function normaliseInputs(inputNames: string[], values: Record<string, 0 | 1>) {
   return Object.fromEntries(inputNames.map((name) => [name, values[name] ?? 0])) as Record<string, 0 | 1>;
 }
 
-export function SchemioPlayground({ initialSource, storageKey, persist, readOnly, onSourceChange }: SchemioPlaygroundProps) {
+export function SchemioPlayground({ initialSource, storageKey, persist, readOnly, onSourceChange, languageVersion = "scalar-v1" }: SchemioPlaygroundProps) {
   const [source, setSource] = useState(() => readSavedSource(storageKey, initialSource, persist));
   const [testCases, setTestCases] = useState<Array<Record<string, 0 | 1>>>([{}]);
   const [visualizedTest, setVisualizedTest] = useState<{ inputs: Record<string, SignalValue>; name: string } | null>(null);
@@ -113,7 +114,7 @@ export function SchemioPlayground({ initialSource, storageKey, persist, readOnly
       <header className="schemio-playground__header">
         <div>
           <h2>Schemio playground</h2>
-          <p>The first scheme is the main scheme. Change inputs to see outputs immediately.</p>
+          <p>{languageVersion === "vectors-v1" ? "Vectors-v1: bundles are shown as high-to-low bit controls." : "The first scheme is the main scheme. Change inputs to see outputs immediately."}</p>
         </div>
         {!readOnly ? (
           <button className="schemio-playground__reset" onClick={resetSource} type="button">

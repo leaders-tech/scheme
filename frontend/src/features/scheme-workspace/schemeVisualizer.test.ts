@@ -5,6 +5,8 @@ Copy it when another teaching diagram needs deterministic model tests before bro
 */
 
 import { describe, expect, it } from "vitest";
+import reverseVector from "../../../../schemio/tests/fixtures/reverse_vector.sch?raw";
+import { evaluateMainScheme } from "./schemeLanguage";
 import { buildSchemeVisualization, buildSimulationTimeline } from "./schemeVisualizer";
 
 const helperSource = `scheme (a b) main (out):
@@ -21,6 +23,22 @@ end
 `;
 
 describe("scheme visualizer model", () => {
+  it("traces vector bits connected below their reductions", () => {
+    const model = buildSchemeVisualization(reverseVector)!;
+    const outputs = model.nodes.filter((node) => node.kind === "output");
+    for (let row = 0; row < 16; row++) {
+      const inputs: Record<string, 0 | 1> = {};
+      for (let bit = 0; bit < 4; bit++) {
+        inputs[`x[${bit}]`] = (row >> bit) & 1 ? 1 : 0;
+      }
+      const expected = { any: Number(row !== 15), all: Number(row === 0) };
+      expect(evaluateMainScheme(reverseVector, inputs)?.outputs).toEqual(expected);
+      const timeline = buildSimulationTimeline(model, inputs);
+      const values = outputs.map((node) => timeline.find((event) => event.target === "node" && event.id === node.id)?.value);
+      expect(values).toEqual([expected.any, expected.all]);
+    }
+  });
+
   it("expands every helper call into a framed graph with connected gates", () => {
     const model = buildSchemeVisualization(helperSource);
 

@@ -1,6 +1,109 @@
 # Schemio: спецификация синтаксиса учебного языка
 
-Этот документ описывает синтаксис **Schemio** по материалам из `docs/prog_57_ocr.pdf` и примерам `docs/*.SCH`, лежащим рядом с ним. Спецификация ниже фиксирует всё, что уверенно видно в учебном фрагменте и программах, и не опирается на другие файлы репозитория.
+This document now describes **vectors-v1**, the current language implemented by
+the Rust interpreter and the browser playground. The original scalar examples
+below remain valid and are kept as scalar-compatible historical examples.
+
+## Vectors-v1: the short guide
+
+Schemio is a combinational circuit language. A statement connects component
+ports; it is not an assignment and source order does not create time steps.
+There are no DFFs, clocks, memory, arithmetic expressions, dynamic indexes,
+concatenation, parameters, or general loops.
+
+`[high:low]name` declares a fixed, descending vector of individual wires. It is
+not a number or memory. `[5:2]x` means `x[5] x[4] x[3] x[2]`; a whole vector
+and its full slice are the same port value. An index is a Scalar, while a slice
+is a Vector even when its width is one.
+
+```scheme
+scheme ([3:0]x) copy4 ([3:0]y):
+ each (x) wire (y)
+end
+```
+
+Ranges are nonnegative decimal values, inclusive, fixed, and descending. The
+canonical spelling is `[3:0]x` and `x[2:0]`, though whitespace inside a range is
+accepted. Names such as `x3` and `x[3]` are unrelated. Numeric-only names still
+work: `1` outside brackets is a wire name, not a constant. Exact keywords are
+`scheme`, `local`, `end`, and `each`; an old signal named `each` must be renamed.
+
+### Four important distinctions
+
+1. A vector is a bundle of wires, not a stored number.
+2. `x[2]` selects one Scalar; `x[2:2]` is a one-bit Vector.
+3. A normal call connects matching ports once. `each` repeats a **scalar-port**
+   block once per vector position. A helper with vector ports is called normally.
+4. `and` and `or` are two-scalar-bit gates. Callable `&` and `|` reduce one
+   Vector to one Scalar using a balanced tree of scalar gates.
+
+Normal calls require exactly one actual per formal and exact kind/width matches;
+there is no implicit packing, unpacking, extension, truncation, or scalar-to-vector
+conversion. Different numeric ranges connect high-to-low by position.
+
+```scheme
+scheme ([7:4]a) main ([3:0]y):
+ (a) invert4 (y)
+end
+
+scheme ([3:0]x) invert4 ([3:0]y):
+ each (x) not (y)
+end
+```
+
+`each` takes a scalar-port callee. Every output actual must be a vector or slice;
+all vector actuals, including output-only ones, have one common width. Scalar
+inputs are broadcast, but a one-bit Vector is not a broadcast Scalar.
+
+```scheme
+scheme (sign) fill ([3:0]zeros [1:0]signs):
+ each () zero (zeros)
+ each (sign) wire (signs)
+end
+```
+
+Use `&` and `|` only as callable names. Each accepts one positive-width Vector
+input and one Scalar output. A width-one reduction is still Vector-to-Scalar.
+The implementation splits a reduction into a left prefix of `floor(n/2)` bits
+and a right suffix recursively, then combines them. Thus it has `n-1` scalar
+gates and depth `ceil(log2 n)`.
+
+```scheme
+scheme ([3:0]x) status (any all):
+ (x) | (any)
+ (x) & (all)
+end
+```
+
+Packing is an ordinary helper, not syntax:
+
+```scheme
+scheme (x3 x2 x1 x0) pack4 ([3:0]x):
+ (x3) wire (x[3])
+ (x2) wire (x[2])
+ (x1) wire (x[1])
+ (x0) wire (x[0])
+end
+```
+
+Drivers and cycles are checked per scalar bit after elaboration. Disjoint output
+slices are legal; overlapping slices are not. Cross-lane wiring may be acyclic:
+
+```scheme
+scheme (seed) chain ([3:0]y):
+ (seed) wire (y[3])
+ each (y[3:1]) not (y[2:0])
+end
+```
+
+The flat CLI protocol is unchanged. Ports appear in declaration order and a
+vector contributes high-to-low columns: `([3:0]a [3:0]b sub)` is nine input bits.
+The browser shows the same labels and keeps one keyboard-accessible control per
+bit. See [schemio-vectors.ebnf](schemio-vectors.ebnf) for the complete grammar.
+
+---
+
+Этот документ также сохраняет исходное описание **скалярного** подмножества по материалам `docs/prog_57_ocr.pdf` и примерам `docs/*.SCH`.
 
 ## 1. Назначение языка
 

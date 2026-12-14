@@ -3,10 +3,23 @@
 //! Copy it when you add another command-line integration scenario.
 
 use std::fs;
+use std::io::Write;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 static NEXT_FILE: AtomicUsize = AtomicUsize::new(0);
+
+#[test]
+fn reductions_can_read_a_vector_connected_later() {
+    let circuit = schemio::compile(include_str!("fixtures/reverse_vector.sch")).unwrap();
+    for row in 0u8..16 {
+        let bits = [row >> 3, (row >> 2) & 1, (row >> 1) & 1, row & 1];
+        assert_eq!(
+            circuit.evaluate(&bits),
+            [u8::from(row != 15), u8::from(row == 0)]
+        );
+    }
+}
 
 fn write_program(source: &str) -> std::path::PathBuf {
     let sequence = NEXT_FILE.fetch_add(1, Ordering::Relaxed);
@@ -31,7 +44,6 @@ fn evaluates_rows_and_keeps_going_after_bad_input() {
         .spawn()
         .expect("start interpreter");
     let mut child = output;
-    use std::io::Write;
     child
         .stdin
         .take()
@@ -51,4 +63,41 @@ fn evaluates_rows_and_keeps_going_after_bad_input() {
             .expect("stderr")
             .contains("stdin:3: error[E201]")
     );
+}
+
+#[test]
+fn evaluates_forward_connections_on_all_sixteen_rows() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_schemio"))
+        .arg(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/reverse_popcount.sch"
+        ))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("start interpreter");
+    let mut stdin = child.stdin.take().expect("stdin");
+    let mut expected = String::new();
+    for row in 0u8..16 {
+        writeln!(
+            stdin,
+            "{} {} {} {}",
+            row >> 3,
+            (row >> 2) & 1,
+            (row >> 1) & 1,
+            row & 1
+        )
+        .unwrap();
+        let count = row.count_ones();
+        expected.push_str(&format!(
+            "{} {} {}\n",
+            count >> 2,
+            (count >> 1) & 1,
+            count & 1
+        ));
+    }
+    drop(stdin);
+    let output = child.wait_with_output().expect("read output");
+    assert!(output.status.success());
+    assert_eq!(String::from_utf8(output.stdout).unwrap(), expected);
 }

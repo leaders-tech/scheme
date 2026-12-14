@@ -1,84 +1,29 @@
 /*
-This file parses and evaluates the small teaching language used for scheme files.
-Edit this file when language rules, diagnostics, or visualizer evaluation behavior changes.
-Copy this file as a starting point when you add another tiny language tool in the frontend.
+This file parses, checks, and evaluates the Schemio vectors-v1 circuit language.
+Edit it when language rules, editor metadata, or browser evaluation changes.
+Copy its bit-net elaboration pattern for another small browser circuit tool.
 */
 
-import type { SchemeAnalysis, SchemeDiagnostic } from "../../shared/types";
+import type { SchemeAnalysis, SchemeDiagnostic, SchemePort } from "../../shared/types";
 
-type TokenType = "word" | "lparen" | "rparen" | "colon";
-
-type Token = {
-  type: TokenType;
-  value: string;
-  line: number;
-  column: number;
-  from: number;
-  to: number;
-};
-
-export type SignalRef = {
-  name: string;
-  line: number;
-  column: number;
-  from: number;
-  to: number;
-};
-
-export type SignalList = {
-  items: SignalRef[];
-  line: number;
-  column: number;
-  from: number;
-  to: number;
-};
-
-export type StatementNode = {
-  inputs: SignalList;
-  callee: SignalRef;
-  outputs: SignalList;
-};
-
+type TokenType = "word" | "lparen" | "rparen" | "colon" | "lbracket" | "rbracket" | "amp" | "pipe";
+type Token = { type: TokenType; value: string; line: number; column: number; from: number; to: number; gap: boolean };
+type Range = { high: number; low: number };
+type Select = { high: number; low?: number; from: number; to: number };
+export type SignalRef = { name: string; line: number; column: number; from: number; to: number; select?: Select };
+export type SignalDecl = SignalRef & { range?: Range };
+export type SignalList = { items: SignalRef[]; line: number; column: number; from: number; to: number };
+export type StatementNode = { each: boolean; inputs: SignalList; callee: SignalRef; outputs: SignalList };
 export type SchemeNode = {
   name: SignalRef;
-  inputs: SignalList;
-  outputs: SignalList;
-  locals: SignalRef[];
+  inputs: { items: SignalDecl[] };
+  outputs: { items: SignalDecl[] };
+  locals: SignalDecl[];
   statements: StatementNode[];
   start: number;
   end: number;
 };
-
-export type ParsedFile = {
-  schemes: SchemeNode[];
-};
-
-type ParseSuccess = {
-  ok: true;
-  parsed: ParsedFile;
-};
-
-type ParseFailure = {
-  ok: false;
-  diagnostic: SchemeDiagnostic;
-};
-
-type ParseResult = ParseSuccess | ParseFailure;
-
-type EvaluateResult = {
-  outputs: Record<string, 0 | 1>;
-};
-
-type AnalysisWithAst = SchemeAnalysis & {
-  parsed: ParsedFile | null;
-};
-
-type EditorNameRef = {
-  name: string;
-  from: number;
-  to: number;
-};
-
+export type ParsedFile = { schemes: SchemeNode[] };
 export type EditorSchemeSymbols = {
   name: string;
   start: number;
@@ -89,717 +34,760 @@ export type EditorSchemeSymbols = {
   schemeNameRefs: EditorNameRef[];
   signalRefs: EditorNameRef[];
 };
-
 export type EditorSymbolData = {
   helperSchemeNames: string[];
   schemes: EditorSchemeSymbols[];
   activeScheme: EditorSchemeSymbols | null;
   visibleSignals: string[];
 };
-
-const BUILTIN_ARITY: Record<string, { inputs: number; outputs: number }> = {
-  zero: { inputs: 0, outputs: 1 },
-  one: { inputs: 0, outputs: 1 },
-  wire: { inputs: 1, outputs: 1 },
-  not: { inputs: 1, outputs: 1 },
-  and: { inputs: 2, outputs: 1 },
-  or: { inputs: 2, outputs: 1 },
+type EditorNameRef = { name: string; from: number; to: number };
+type Kind = "Scalar" | "Vector";
+type Value = { kind: Kind; bits: number[]; reference: SignalRef };
+type DeclBits = { range?: Range; bits: number[] };
+type Scope = Map<string, DeclBits>;
+type Role = "input" | "output" | "local" | "internal";
+type Net = { label: string; role: Role; read: boolean; driver?: number };
+type OpKind = "zero" | "one" | "wire" | "not" | "and" | "or";
+export type FlatOperation = { kind: OpKind; inputs: number[]; output: number };
+export type FlatCircuit = {
+  nets: Net[];
+  operations: FlatOperation[];
+  inputNets: number[];
+  outputNets: number[];
+  inputLabels: string[];
+  outputLabels: string[];
+  primitiveGateCount: number;
+  outputDepth: number;
 };
 
-export const BUILTIN_SCHEME_NAMES = Object.freeze(Object.keys(BUILTIN_ARITY));
+const LIMIT = 100000;
+const BUILTINS: Record<string, [number, number]> = { zero: [0, 1], one: [0, 1], wire: [1, 1], not: [1, 1], and: [2, 1], or: [2, 1] };
+export const BUILTIN_SCHEME_NAMES = Object.freeze([...Object.keys(BUILTINS), "&", "|"]);
 
 class ParseError extends Error {
-  diagnostic: SchemeDiagnostic;
-
-  constructor(message: string, line: number, column: number) {
-    super(message);
-    this.diagnostic = { severity: "error", message, line, column };
+  constructor(readonly diagnostic: SchemeDiagnostic) {
+    super(diagnostic.message);
   }
 }
-
-class TokenStream {
-  private index = 0;
-
-  constructor(private readonly tokens: Token[]) {}
-
-  peek(offset = 0): Token | null {
-    return this.tokens[this.index + offset] ?? null;
-  }
-
-  next(): Token | null {
-    const token = this.peek();
-    if (token) {
-      this.index += 1;
-    }
-    return token;
-  }
-
-  expect(type: TokenType, value?: string): Token {
-    const token = this.next();
-    if (!token) {
-      throw new ParseError(`Expected ${describeExpected(type, value)}.`, lastLine(this.tokens), lastColumn(this.tokens));
-    }
-    if (token.type !== type || (value !== undefined && token.value !== value)) {
-      throw new ParseError(
-        `Expected ${describeExpected(type, value)}, found "${token.value}".`,
-        token.line,
-        token.column,
-      );
-    }
-    return token;
-  }
+function error(message: string, token: Pick<Token, "line" | "column" | "from" | "to">, category = "PARSE"): never {
+  throw new ParseError({ severity: "error", category, message, line: token.line, column: token.column, from: token.from, to: token.to });
 }
-
-function describeExpected(type: TokenType, value?: string) {
-  if (value !== undefined) {
-    return `"${value}"`;
-  }
-  if (type === "word") {
-    return "an identifier";
-  }
-  if (type === "lparen") {
-    return `"("`;
-  }
-  if (type === "rparen") {
-    return `")"`;
-  }
-  return `":"`;
+function diagnostic(message: string, reference: Pick<SignalRef, "line" | "column" | "from" | "to">, category: string): SchemeDiagnostic {
+  return { severity: "error", category, message, line: reference.line, column: reference.column, from: reference.from, to: reference.to };
 }
-
-function lastLine(tokens: Token[]): number {
-  return tokens[tokens.length - 1]?.line ?? 1;
-}
-
-function lastColumn(tokens: Token[]): number {
-  const token = tokens[tokens.length - 1];
-  if (!token) {
-    return 1;
-  }
-  return token.column + Math.max(token.value.length - 1, 0);
+function reserved(name: string) {
+  return ["scheme", "local", "end", "each"].includes(name);
 }
 
 function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
+  let index = 0;
   let line = 1;
   let column = 1;
-  let index = 0;
-
+  let gap = true;
   while (index < source.length) {
     const char = source[index];
-    if (char === "\n") {
+    const start = { line, column, from: index };
+    if (char === "\r" || char === "\n") {
+      if (char === "\r" && source[index + 1] === "\n") index += 1;
       index += 1;
       line += 1;
       column = 1;
+      gap = true;
+      continue;
+    }
+    if (char === " " || char === "\t") {
+      index += 1;
+      column += 1;
+      gap = true;
       continue;
     }
     if (char === "#") {
-      const newline = source.indexOf("\n", index);
-      if (newline === -1) {
-        break;
+      gap = true;
+      while (index < source.length && source[index] !== "\r" && source[index] !== "\n") {
+        index += 1;
+        column += 1;
       }
-      index = newline + 1;
-      line += 1;
-      column = 1;
       continue;
     }
-    if (/\s/.test(char)) {
+    const punctuation: Record<string, TokenType> = { "(": "lparen", ")": "rparen", ":": "colon", "[": "lbracket", "]": "rbracket", "&": "amp", "|": "pipe" };
+    if (punctuation[char]) {
+      tokens.push({ type: punctuation[char], value: char, ...start, to: index + 1, gap });
       index += 1;
       column += 1;
-      continue;
-    }
-    if (char === "(") {
-      tokens.push({ type: "lparen", value: char, line, column, from: index, to: index + 1 });
-      index += 1;
-      column += 1;
-      continue;
-    }
-    if (char === ")") {
-      tokens.push({ type: "rparen", value: char, line, column, from: index, to: index + 1 });
-      index += 1;
-      column += 1;
-      continue;
-    }
-    if (char === ":") {
-      tokens.push({ type: "colon", value: char, line, column, from: index, to: index + 1 });
-      index += 1;
-      column += 1;
+      gap = false;
       continue;
     }
     if (/[A-Za-z0-9_]/.test(char)) {
-      const start = index;
-      const startColumn = column;
+      const from = index;
       while (index < source.length && /[A-Za-z0-9_]/.test(source[index])) {
         index += 1;
         column += 1;
       }
-      tokens.push({
-        type: "word",
-        value: source.slice(start, index),
-        line,
-        column: startColumn,
-        from: start,
-        to: index,
-      });
+      tokens.push({ type: "word", value: source.slice(from, index), ...start, to: index, gap });
+      gap = false;
       continue;
     }
-    throw new ParseError(`Unexpected character "${char}".`, line, column);
+    error(`Unexpected character "${char}".`, { ...start, to: index + 1 }, "LEX");
   }
-
   return tokens;
 }
-
-function parseSignalList(stream: TokenStream): SignalList {
-  const open = stream.expect("lparen");
-  const items: SignalRef[] = [];
-  while (stream.peek()?.type !== "rparen") {
-    const token = stream.expect("word");
-    items.push({ name: token.value, line: token.line, column: token.column, from: token.from, to: token.to });
+class Stream {
+  index = 0;
+  constructor(readonly tokens: Token[]) {}
+  peek(offset = 0) {
+    return this.tokens[this.index + offset] ?? null;
   }
-  const close = stream.expect("rparen");
-  return { items, line: open.line, column: open.column, from: open.from, to: close.to };
+  next() {
+    const token = this.peek();
+    if (token) this.index += 1;
+    return token;
+  }
+  expect(type: TokenType, value?: string) {
+    const token = this.next();
+    if (!token) error("Unexpected end of file.", this.tokens.at(-1) ?? { line: 1, column: 1, from: 0, to: 0 });
+    const expected = value
+      ? `"${value}"`
+      : (
+          { lparen: '"("', rparen: '")"', colon: '":"', lbracket: '"["', rbracket: '"]"', amp: '"&"', pipe: '"|"', word: "an identifier" } as Record<
+            TokenType,
+            string
+          >
+        )[type];
+    if (token.type !== type || (value !== undefined && token.value !== value)) error(`Expected ${expected}, found "${token.value}".`, token);
+    return token;
+  }
+  needGap() {
+    const token = this.peek();
+    if (!token || !token.gap)
+      error("Items in a list need whitespace or a comment between them.", token ?? this.tokens.at(-1) ?? { line: 1, column: 1, from: 0, to: 0 });
+  }
 }
-
-function parseStatement(stream: TokenStream): StatementNode {
-  const inputs = parseSignalList(stream);
-  const callee = stream.expect("word");
-  const outputs = parseSignalList(stream);
-  return {
-    inputs,
-    callee: { name: callee.value, line: callee.line, column: callee.column, from: callee.from, to: callee.to },
-    outputs,
-  };
+function name(stream: Stream): SignalRef {
+  const token = stream.expect("word");
+  if (reserved(token.value)) error(`"${token.value}" is a reserved keyword.`, token);
+  return { name: token.value, line: token.line, column: token.column, from: token.from, to: token.to };
 }
-
-function parseScheme(stream: TokenStream): SchemeNode {
-  const schemeToken = stream.expect("word", "scheme");
-  const inputs = parseSignalList(stream);
-  const nameToken = stream.expect("word");
-  const outputs = parseSignalList(stream);
+function decimal(stream: Stream) {
+  const token = stream.expect("word");
+  if (!/^\d+$/.test(token.value)) error("An index must be a decimal integer literal.", token, "INDEX_LITERAL");
+  const value = Number(token.value);
+  if (!Number.isSafeInteger(value) || value > 2147483647) error("An index must be between 0 and 2147483647.", token, "INDEX_RANGE");
+  return value;
+}
+function range(stream: Stream): Range {
+  const start = stream.expect("lbracket");
+  const high = decimal(stream);
   stream.expect("colon");
-
-  const locals: SignalRef[] = [];
+  const low = decimal(stream);
+  stream.expect("rbracket");
+  if (high < low) error("A range must be descending (high:low).", start, "RANGE_ORDER");
+  return { high, low };
+}
+function select(stream: Stream): Select {
+  const start = stream.expect("lbracket");
+  const high = decimal(stream);
+  const low = stream.peek()?.type === "colon" ? (stream.next(), decimal(stream)) : undefined;
+  const end = stream.expect("rbracket");
+  if (low !== undefined && high < low) error("A slice must be descending (high:low).", start, "RANGE_ORDER");
+  return { high, low, from: start.from, to: end.to };
+}
+function declaration(stream: Stream): SignalDecl {
+  const prefix = stream.peek()?.type === "lbracket" ? range(stream) : undefined;
+  return { ...name(stream), range: prefix };
+}
+function reference(stream: Stream): SignalRef {
+  const result = name(stream);
+  return stream.peek()?.type === "lbracket" ? { ...result, select: select(stream) } : result;
+}
+function list<T>(stream: Stream, item: (current: Stream) => T): { items: T[]; line: number; column: number; from: number; to: number } {
+  const start = stream.expect("lparen");
+  const items: T[] = [];
+  while (stream.peek()?.type !== "rparen") {
+    if (items.length) stream.needGap();
+    items.push(item(stream));
+  }
+  const end = stream.expect("rparen");
+  return { items, line: start.line, column: start.column, from: start.from, to: end.to };
+}
+function statement(stream: Stream): StatementNode {
+  const each = stream.peek()?.type === "word" && stream.peek()?.value === "each" ? (stream.next(), true) : false;
+  const inputs = list(stream, reference);
+  const calleeToken = stream.peek();
+  const callee =
+    calleeToken?.type === "amp" || calleeToken?.type === "pipe"
+      ? (() => {
+          const token = stream.next()!;
+          return { name: token.value, line: token.line, column: token.column, from: token.from, to: token.to };
+        })()
+      : name(stream);
+  return { each, inputs, callee, outputs: list(stream, reference) };
+}
+function scheme(stream: Stream): SchemeNode {
+  const start = stream.expect("word", "scheme");
+  const inputs = list(stream, declaration);
+  const schemeName = name(stream);
+  const outputs = list(stream, declaration);
+  stream.expect("colon");
+  const locals: SignalDecl[] = [];
   if (stream.peek()?.type === "word" && stream.peek()?.value === "local") {
     stream.next();
-    while (stream.peek()?.type === "word" && stream.peek()?.value !== "end") {
-      const token = stream.next()!;
-      locals.push({ name: token.value, line: token.line, column: token.column, from: token.from, to: token.to });
+    stream.needGap();
+    while (stream.peek()?.type !== "lparen" && !(stream.peek()?.type === "word" && ["each", "end"].includes(stream.peek()!.value))) {
+      if (locals.length) stream.needGap();
+      locals.push(declaration(stream));
     }
+    if (!locals.length) error('"local" needs at least one declaration.', start);
   }
-
   const statements: StatementNode[] = [];
   while (!(stream.peek()?.type === "word" && stream.peek()?.value === "end")) {
-    if (!stream.peek()) {
-      throw new ParseError(`Missing "end" for scheme "${nameToken.value}".`, schemeToken.line, schemeToken.column);
-    }
-    if (stream.peek()?.type !== "lparen") {
-      const token = stream.peek()!;
-      throw new ParseError(`Expected "(" or "end", found "${token.value}".`, token.line, token.column);
-    }
-    statements.push(parseStatement(stream));
+    if (!stream.peek()) error(`Missing "end" for scheme "${schemeName.name}".`, schemeName);
+    statements.push(statement(stream));
   }
-  const endToken = stream.expect("word", "end");
-
-  return {
-    name: { name: nameToken.value, line: nameToken.line, column: nameToken.column, from: nameToken.from, to: nameToken.to },
-    inputs,
-    outputs,
-    locals,
-    statements,
-    start: schemeToken.from,
-    end: endToken.to,
-  };
+  const end = stream.expect("word", "end");
+  return { name: schemeName, inputs, outputs, locals, statements, start: start.from, end: end.to };
 }
-
-function parseFile(source: string): ParseResult {
-  let tokens: Token[];
-  try {
-    tokens = tokenize(source);
-  } catch (error) {
-    return { ok: false, diagnostic: (error as ParseError).diagnostic };
-  }
-  const stream = new TokenStream(tokens);
+function parseFile(source: string): ParsedFile {
+  const stream = new Stream(tokenize(source));
   const schemes: SchemeNode[] = [];
-  try {
-    while (stream.peek()) {
-      const token = stream.peek()!;
-      if (token.type !== "word" || token.value !== "scheme") {
-        throw new ParseError(`Expected "scheme", found "${token.value}".`, token.line, token.column);
-      }
-      schemes.push(parseScheme(stream));
-    }
-  } catch (error) {
-    return { ok: false, diagnostic: (error as ParseError).diagnostic };
+  while (stream.peek()) {
+    const token = stream.peek()!;
+    if (token.type !== "word" || token.value !== "scheme") error(`Expected "scheme", found "${token.value}".`, token);
+    schemes.push(scheme(stream));
   }
-  return { ok: true, parsed: { schemes } };
+  if (!schemes.length) error('File must contain at least one "scheme" definition.', { line: 1, column: 1, from: 0, to: 0 });
+  return { schemes };
 }
 
-function diagnostic(message: string, ref: { line: number; column: number }): SchemeDiagnostic {
-  return { severity: "error", message, line: ref.line, column: ref.column };
+function labels(declaration: SignalDecl) {
+  return declaration.range
+    ? Array.from({ length: declaration.range.high - declaration.range.low + 1 }, (_, index) => `${declaration.name}[${declaration.range!.high - index}]`)
+    : [declaration.name];
+}
+function ports(declarations: SignalDecl[]): SchemePort[] {
+  return declarations.map((item) => ({
+    name: item.name,
+    kind: item.range ? "vector" : "scalar",
+    high: item.range?.high ?? null,
+    low: item.range?.low ?? null,
+    width: item.range ? item.range.high - item.range.low + 1 : 1,
+    bits: labels(item),
+  }));
+}
+function scalarFormals(count: number, prefix: string): SignalDecl[] {
+  return Array.from({ length: count }, (_, index) => ({ name: `${prefix}${index}`, line: 1, column: 1, from: 0, to: 0 }));
 }
 
-function collectNameDiagnostics(items: SignalRef[], scopeName: string, diagnostics: SchemeDiagnostic[]) {
-  const seen = new Map<string, SignalRef>();
-  for (const item of items) {
-    const previous = seen.get(item.name);
-    if (previous) {
-      diagnostics.push(diagnostic(`Duplicate name "${item.name}" in ${scopeName}.`, item));
-      continue;
+class Builder {
+  nets: Net[] = [];
+  operations: FlatOperation[] = [];
+  diagnostics: SchemeDiagnostic[] = [];
+  serial = 0;
+  constructor(
+    readonly parsed: ParsedFile,
+    readonly byName: Map<string, number>,
+  ) {}
+  addNet(label: string, role: Role) {
+    if (this.nets.length >= LIMIT) {
+      this.diagnostics.push(diagnostic(`Circuit exceeds the ${LIMIT} net resource limit.`, { line: 1, column: 1, from: 0, to: 0 }, "LIMIT"));
+      return 0;
     }
-    seen.set(item.name, item);
+    this.nets.push({ label, role, read: false });
+    return this.nets.length - 1;
   }
-}
-
-function analyzeSignalFlow(scheme: SchemeNode, diagnostics: SchemeDiagnostic[]) {
-  const inputsByName = new Map(scheme.inputs.items.map((item) => [item.name, item]));
-  const outputsAndLocals = [...scheme.outputs.items, ...scheme.locals];
-  const writableByName = new Map(outputsAndLocals.map((item) => [item.name, item]));
-  const localsByName = new Map(scheme.locals.map((item) => [item.name, item]));
-  const refsByName = new Map([...scheme.inputs.items, ...scheme.outputs.items, ...scheme.locals].map((item) => [item.name, item]));
-  const producedSignals = new Map<string, SignalRef>();
-  const graph = new Map<string, Set<string>>();
-  const reportedCycles = new Set<string>();
-
-  for (const name of refsByName.keys()) {
-    graph.set(name, new Set<string>());
+  internal() {
+    this.serial += 1;
+    return this.addNet(`$generated${this.serial}`, "internal");
   }
-
-  for (const statement of scheme.statements) {
-    for (const output of statement.outputs.items) {
-      if (writableByName.has(output.name)) {
-        const previousWrite = producedSignals.get(output.name);
-        if (previousWrite) {
-          diagnostics.push(diagnostic(`Signal "${output.name}" can only be written once in scheme "${scheme.name.name}".`, output));
-          continue;
-        }
-        producedSignals.set(output.name, output);
-      }
-
-      if (!graph.has(output.name)) {
-        continue;
-      }
-      for (const input of statement.inputs.items) {
-        if (!graph.has(input.name)) {
-          continue;
-        }
-        graph.get(input.name)!.add(output.name);
-      }
-    }
-  }
-
-  for (const statement of scheme.statements) {
-    for (const input of statement.inputs.items) {
-      if (localsByName.has(input.name) && !producedSignals.has(input.name)) {
-        diagnostics.push(
-          diagnostic(`Local signal "${input.name}" is used as an input, but no statement writes to it in scheme "${scheme.name.name}".`, input),
+  startScope(node: SchemeNode, inputMap: Map<string, number[]>, outputMap: Map<string, number[]>, root: boolean): Scope {
+    const scope: Scope = new Map();
+    for (const declaration of [...node.inputs.items, ...node.outputs.items, ...node.locals]) {
+      const supplied = inputMap.get(declaration.name) ?? outputMap.get(declaration.name);
+      const bits =
+        supplied ??
+        labels(declaration).map((label) =>
+          this.addNet(
+            `${root ? node.name.name : `${node.name.name}#${this.serial}`}.${label}`,
+            node.inputs.items.some((item) => item.name === declaration.name)
+              ? "input"
+              : node.outputs.items.some((item) => item.name === declaration.name)
+                ? "output"
+                : "local",
+          ),
         );
-      }
+      scope.set(declaration.name, { range: declaration.range, bits });
     }
+    return scope;
   }
-
-  const visitState = new Map<string, "visiting" | "done">();
-  const stack: string[] = [];
-  const visit = (name: string) => {
-    const state = visitState.get(name);
-    if (state === "done") {
-      return;
+  resolve(scope: Scope, ref: SignalRef, read: boolean): Value | null {
+    const declaration = scope.get(ref.name);
+    if (!declaration) {
+      this.diagnostics.push(diagnostic(`Signal "${ref.name}" is not declared.`, ref, "UNDECLARED_SIGNAL"));
+      return null;
     }
-    if (state === "visiting") {
-      const cycleStart = stack.indexOf(name);
-      const cyclePath = [...stack.slice(cycleStart >= 0 ? cycleStart : 0), name];
-      const cycleKey = cyclePath.join(" -> ");
-      if (!reportedCycles.has(cycleKey)) {
-        reportedCycles.add(cycleKey);
-        diagnostics.push(
-          diagnostic(`Signal graph in scheme "${scheme.name.name}" must be acyclic. Cycle: ${cycleKey}.`, refsByName.get(name) ?? scheme.name),
-        );
-      }
-      return;
-    }
-
-    visitState.set(name, "visiting");
-    stack.push(name);
-    for (const next of graph.get(name) ?? []) {
-      visit(next);
-    }
-    stack.pop();
-    visitState.set(name, "done");
-  };
-
-  for (const name of refsByName.keys()) {
-    if (!inputsByName.has(name) || graph.get(name)?.size) {
-      visit(name);
-    }
-  }
-}
-
-function analyzeParsed(parsed: ParsedFile): AnalysisWithAst {
-  const diagnostics: SchemeDiagnostic[] = [];
-  if (parsed.schemes.length === 0) {
-    diagnostics.push({ severity: "error", message: 'File must contain at least one "scheme" definition.', line: 1, column: 1 });
-    return { mainSchemeName: null, inputs: [], outputs: [], diagnostics, isValid: false, parsed };
-  }
-
-  const byName = new Map<string, SchemeNode>();
-  for (const scheme of parsed.schemes) {
-    if (BUILTIN_ARITY[scheme.name.name]) {
-      diagnostics.push(diagnostic(`Scheme name "${scheme.name.name}" is reserved for a built-in scheme.`, scheme.name));
-    }
-    if (byName.has(scheme.name.name)) {
-      diagnostics.push(diagnostic(`Duplicate scheme name "${scheme.name.name}".`, scheme.name));
+    let bits: number[];
+    let kind: Kind;
+    if (!declaration.range && !ref.select) {
+      bits = declaration.bits;
+      kind = "Scalar";
+    } else if (!declaration.range) {
+      this.diagnostics.push(diagnostic(`Scalar signal "${ref.name}" cannot be indexed or sliced.`, ref, "SCALAR_SELECT"));
+      return null;
+    } else if (!ref.select) {
+      bits = declaration.bits;
+      kind = "Vector";
     } else {
-      byName.set(scheme.name.name, scheme);
+      const { high, low } = ref.select;
+      const range = declaration.range;
+      if (high > range.high || high < range.low || (low !== undefined && (low > high || low < range.low))) {
+        this.diagnostics.push(diagnostic(`Select on "${ref.name}" is outside its declared range [${range.high}:${range.low}].`, ref, "BOUNDS"));
+        return null;
+      }
+      const start = range.high - high;
+      const end = low === undefined ? start : range.high - low;
+      bits = declaration.bits.slice(start, end + 1);
+      kind = low === undefined ? "Scalar" : "Vector";
     }
+    if (read)
+      bits.forEach((bit) => {
+        this.nets[bit].read = true;
+      });
+    return { kind, bits, reference: ref };
   }
-
-  for (const scheme of parsed.schemes) {
-    const allNames = [...scheme.inputs.items, ...scheme.outputs.items, ...scheme.locals];
-    collectNameDiagnostics(scheme.inputs.items, `inputs of "${scheme.name.name}"`, diagnostics);
-    collectNameDiagnostics(scheme.outputs.items, `outputs of "${scheme.name.name}"`, diagnostics);
-    collectNameDiagnostics(scheme.locals, `locals of "${scheme.name.name}"`, diagnostics);
-
-    const declared = new Map<string, SignalRef>();
-    for (const item of allNames) {
-      const previous = declared.get(item.name);
-      if (previous) {
-        diagnostics.push(diagnostic(`Signal "${item.name}" is declared more than once in scheme "${scheme.name.name}".`, item));
-        continue;
-      }
-      declared.set(item.name, item);
-    }
-
-    for (const statement of scheme.statements) {
-      const calleeScheme = byName.get(statement.callee.name);
-      const builtIn = BUILTIN_ARITY[statement.callee.name];
-      if (!builtIn && !calleeScheme) {
-        diagnostics.push(diagnostic(`Unknown scheme "${statement.callee.name}".`, statement.callee));
-      } else {
-        const expectedInputs = builtIn ? builtIn.inputs : calleeScheme!.inputs.items.length;
-        const expectedOutputs = builtIn ? builtIn.outputs : calleeScheme!.outputs.items.length;
-        if (statement.inputs.items.length !== expectedInputs) {
-          diagnostics.push(
-            diagnostic(
-              `Scheme "${statement.callee.name}" expects ${expectedInputs} input(s), got ${statement.inputs.items.length}.`,
-              statement.callee,
-            ),
-          );
-        }
-        if (statement.outputs.items.length !== expectedOutputs) {
-          diagnostics.push(
-            diagnostic(
-              `Scheme "${statement.callee.name}" expects ${expectedOutputs} output(s), got ${statement.outputs.items.length}.`,
-              statement.callee,
-            ),
-          );
-        }
-      }
-
-      for (const signal of [...statement.inputs.items, ...statement.outputs.items]) {
-        if (!declared.has(signal.name)) {
-          diagnostics.push(diagnostic(`Signal "${signal.name}" is not declared in scheme "${scheme.name.name}".`, signal));
-        }
-      }
-    }
-
-    analyzeSignalFlow(scheme, diagnostics);
+  instantiate(index: number, inputMap = new Map<string, number[]>(), outputMap = new Map<string, number[]>(), root = false) {
+    const node = this.parsed.schemes[index];
+    this.serial += 1;
+    const scope = this.startScope(node, inputMap, outputMap, root);
+    node.statements.forEach((item) => this.lower(scope, item));
+    return scope;
   }
-
-  const visitState = new Map<string, "visiting" | "done">();
-  const stack: string[] = [];
-  const visit = (name: string) => {
-    const state = visitState.get(name);
-    if (state === "done") {
+  arity(statement: StatementNode, inputs: Value[], outputs: Value[], wantedInputs: number, wantedOutputs: number) {
+    let ok = true;
+    if (inputs.length !== wantedInputs) {
+      this.diagnostics.push(diagnostic(`Scheme "${statement.callee.name}" expects ${wantedInputs} input(s), got ${inputs.length}.`, statement.callee, "ARITY"));
+      ok = false;
+    }
+    if (outputs.length !== wantedOutputs) {
+      this.diagnostics.push(
+        diagnostic(`Scheme "${statement.callee.name}" expects ${wantedOutputs} output(s), got ${outputs.length}.`, statement.callee, "ARITY"),
+      );
+      ok = false;
+    }
+    return ok;
+  }
+  lower(scope: Scope, statement: StatementNode) {
+    const reduction = statement.callee.name === "&" || statement.callee.name === "|";
+    const builtIn = BUILTINS[statement.callee.name];
+    const index = this.byName.get(statement.callee.name);
+    if (!reduction && !builtIn && index === undefined)
+      this.diagnostics.push(diagnostic(`Unknown scheme "${statement.callee.name}".`, statement.callee, "UNKNOWN_BLOCK"));
+    const inputs = statement.inputs.items.map((item) => this.resolve(scope, item, true));
+    const outputs = statement.outputs.items.map((item) => this.resolve(scope, item, false));
+    if (inputs.some((item) => !item) || outputs.some((item) => !item) || (!reduction && !builtIn && index === undefined)) return;
+    const inValues = inputs as Value[];
+    const outValues = outputs as Value[];
+    if (reduction) {
+      this.reduction(statement, inValues, outValues);
       return;
     }
-    if (state === "visiting") {
-      const ref = byName.get(name)?.name ?? { line: 1, column: 1 };
-      diagnostics.push(diagnostic(`Recursive scheme usage is not allowed. Cycle: ${[...stack, name].join(" -> ")}.`, ref));
+    const formals = builtIn
+      ? [scalarFormals(builtIn[0], "in"), scalarFormals(builtIn[1], "out")]
+      : ([this.parsed.schemes[index!].inputs.items, this.parsed.schemes[index!].outputs.items] as const);
+    if (statement.each) this.each(statement, builtIn ? { builtIn } : { index: index! }, inValues, outValues, formals[0], formals[1]);
+    else this.normal(statement, builtIn ? { builtIn } : { index: index! }, inValues, outValues, formals[0], formals[1]);
+  }
+  ports(actuals: Value[], formals: SignalDecl[]) {
+    let ok = true;
+    actuals.forEach((actual, index) => {
+      const formal = formals[index];
+      const kind: Kind = formal.range ? "Vector" : "Scalar";
+      const width = formal.range ? formal.range.high - formal.range.low + 1 : 1;
+      if (actual.kind !== kind) {
+        this.diagnostics.push(diagnostic(`Port "${formal.name}" expects ${kind}, got ${actual.kind}.`, actual.reference, "PORT_KIND"));
+        ok = false;
+      } else if (actual.bits.length !== width) {
+        this.diagnostics.push(diagnostic(`Port "${formal.name}" expects width ${width}, got width ${actual.bits.length}.`, actual.reference, "PORT_WIDTH"));
+        ok = false;
+      }
+    });
+    return ok;
+  }
+  normal(
+    statement: StatementNode,
+    target: { builtIn?: [number, number]; index?: number },
+    inputs: Value[],
+    outputs: Value[],
+    formalsIn: SignalDecl[],
+    formalsOut: SignalDecl[],
+  ) {
+    if (!this.arity(statement, inputs, outputs, formalsIn.length, formalsOut.length) || !this.ports(inputs, formalsIn) || !this.ports(outputs, formalsOut))
+      return;
+    if (target.builtIn) this.pushBuiltin(statement.callee, inputs, outputs);
+    else
+      this.instantiate(
+        target.index!,
+        new Map(formalsIn.map((formal, index) => [formal.name, inputs[index].bits])),
+        new Map(formalsOut.map((formal, index) => [formal.name, outputs[index].bits])),
+      );
+  }
+  each(
+    statement: StatementNode,
+    target: { builtIn?: [number, number]; index?: number },
+    inputs: Value[],
+    outputs: Value[],
+    formalsIn: SignalDecl[],
+    formalsOut: SignalDecl[],
+  ) {
+    if (!this.arity(statement, inputs, outputs, formalsIn.length, formalsOut.length)) return;
+    if ([...formalsIn, ...formalsOut].some((item) => item.range)) {
+      this.diagnostics.push(diagnostic(`Each can only call a block with scalar formal ports.`, statement.callee, "EACH_BLOCK"));
       return;
     }
-    visitState.set(name, "visiting");
-    stack.push(name);
-    const scheme = byName.get(name);
-    if (scheme) {
-      for (const statement of scheme.statements) {
-        if (byName.has(statement.callee.name)) {
-          visit(statement.callee.name);
-        }
-      }
+    const vectors = [...inputs, ...outputs].filter((item) => item.kind === "Vector");
+    if (!vectors.length) {
+      this.diagnostics.push(diagnostic("Each needs at least one vector argument.", statement.callee, "EACH_WIDTH"));
+      return;
     }
+    const width = vectors[0].bits.length;
+    if (vectors.some((item) => item.bits.length !== width)) {
+      this.diagnostics.push(diagnostic("Each vector arguments must have the same width.", statement.callee, "EACH_WIDTH"));
+      return;
+    }
+    if (outputs.some((item) => item.kind !== "Vector")) {
+      this.diagnostics.push(diagnostic("Every each output must be a vector or slice, including width one.", statement.callee, "EACH_OUTPUT"));
+      return;
+    }
+    for (let lane = 0; lane < width; lane += 1) {
+      const laneInputs = inputs.map((item) => ({ ...item, kind: "Scalar" as const, bits: [item.kind === "Vector" ? item.bits[lane] : item.bits[0]] }));
+      const laneOutputs = outputs.map((item) => ({ ...item, kind: "Scalar" as const, bits: [item.bits[lane]] }));
+      if (target.builtIn) this.pushBuiltin(statement.callee, laneInputs, laneOutputs);
+      else
+        this.instantiate(
+          target.index!,
+          new Map(formalsIn.map((formal, index) => [formal.name, laneInputs[index].bits])),
+          new Map(formalsOut.map((formal, index) => [formal.name, laneOutputs[index].bits])),
+        );
+    }
+  }
+  reduction(statement: StatementNode, inputs: Value[], outputs: Value[]) {
+    if (statement.each) {
+      this.diagnostics.push(diagnostic("Each cannot target a reduction.", statement.callee, "EACH_BLOCK"));
+      return;
+    }
+    if (!this.arity(statement, inputs, outputs, 1, 1)) return;
+    if (inputs[0].kind !== "Vector" || outputs[0].kind !== "Scalar") {
+      this.diagnostics.push(diagnostic("A reduction takes one Vector input and one Scalar output.", statement.callee, "PORT_KIND"));
+      return;
+    }
+    this.reduce(statement.callee.name === "&" ? "and" : "or", inputs[0].bits, outputs[0].bits[0], statement.callee);
+  }
+  reduce(kind: "and" | "or", bits: number[], output: number, source: SignalRef) {
+    if (bits.length === 1) {
+      this.push("wire", [bits[0]], output, source);
+      return;
+    }
+    const split = Math.floor(bits.length / 2);
+    const left =
+      split === 1
+        ? bits[0]
+        : (() => {
+            const net = this.internal();
+            this.reduce(kind, bits.slice(0, split), net, source);
+            return net;
+          })();
+    const right =
+      bits.length - split === 1
+        ? bits[split]
+        : (() => {
+            const net = this.internal();
+            this.reduce(kind, bits.slice(split), net, source);
+            return net;
+          })();
+    this.push(kind, [left, right], output, source);
+  }
+  pushBuiltin(callee: SignalRef, inputs: Value[], outputs: Value[]) {
+    this.push(
+      callee.name as OpKind,
+      inputs.map((item) => item.bits[0]),
+      outputs[0].bits[0],
+      callee,
+    );
+  }
+  push(kind: OpKind, inputs: number[], output: number, source: SignalRef) {
+    if (this.nets[output].role === "input") {
+      this.diagnostics.push(diagnostic(`Input bit "${this.nets[output].label}" is read-only.`, source, "WRITE_INPUT"));
+      return;
+    }
+    if (this.nets[output].driver !== undefined) {
+      this.diagnostics.push(diagnostic(`Signal bit "${this.nets[output].label}" can only be written once.`, source, "MULTIPLE_DRIVER"));
+      return;
+    }
+    this.nets[output].driver = this.operations.length;
+    this.operations.push({ kind, inputs, output });
+  }
+  finish() {
+    this.nets.forEach((net) => {
+      if (net.role === "output" && net.driver === undefined)
+        this.diagnostics.push(diagnostic(`Output bit "${net.label}" has no driver.`, { line: 1, column: 1, from: 0, to: 0 }, "UNDRIVEN"));
+      if (net.role === "local" && net.read && net.driver === undefined)
+        this.diagnostics.push(diagnostic(`Local bit "${net.label}" is read but has no driver.`, { line: 1, column: 1, from: 0, to: 0 }, "UNDRIVEN"));
+    });
+    const state = new Array(this.nets.length).fill(0);
+    const stack: number[] = [];
+    const visit = (net: number) => {
+      if (state[net] === 2) return;
+      if (state[net] === 1) {
+        const cycle = [...stack.slice(stack.indexOf(net)), net].map((item) => this.nets[item].label).join(" -> ");
+        this.diagnostics.push(diagnostic(`Signal graph must be acyclic. Cycle: ${cycle}.`, { line: 1, column: 1, from: 0, to: 0 }, "COMBINATIONAL_CYCLE"));
+        return;
+      }
+      state[net] = 1;
+      stack.push(net);
+      const driver = this.nets[net].driver;
+      if (driver !== undefined) this.operations[driver].inputs.forEach(visit);
+      stack.pop();
+      state[net] = 2;
+    };
+    this.nets.forEach((_, index) => visit(index));
+  }
+}
+function hierarchy(parsed: ParsedFile): { names: Map<string, number>; diagnostics: SchemeDiagnostic[] } {
+  const names = new Map<string, number>();
+  const diagnostics: SchemeDiagnostic[] = [];
+  parsed.schemes.forEach((item, index) => {
+    if (BUILTINS[item.name.name]) diagnostics.push(diagnostic(`Scheme name "${item.name.name}" is reserved.`, item.name, "DUPLICATE_SCHEME"));
+    if (names.has(item.name.name)) diagnostics.push(diagnostic(`Duplicate scheme name "${item.name.name}".`, item.name, "DUPLICATE_SCHEME"));
+    else names.set(item.name.name, index);
+    const signals = new Set<string>();
+    [...item.inputs.items, ...item.outputs.items, ...item.locals].forEach((signal) => {
+      if (signals.has(signal.name))
+        diagnostics.push(diagnostic(`Signal "${signal.name}" is declared more than once in scheme "${item.name.name}".`, signal, "DUPLICATE_SIGNAL"));
+      signals.add(signal.name);
+      if (signal.range && signal.range.high - signal.range.low + 1 > LIMIT)
+        diagnostics.push(diagnostic(`Signal "${signal.name}" is wider than the ${LIMIT} bit resource limit.`, signal, "LIMIT"));
+    });
+  });
+  const state = new Array(parsed.schemes.length).fill(0);
+  const stack: number[] = [];
+  const visit = (index: number) => {
+    if (state[index] === 2) return;
+    if (state[index] === 1) {
+      diagnostics.push(diagnostic(`Recursive scheme usage is not allowed.`, parsed.schemes[index].name, "RECURSION"));
+      return;
+    }
+    state[index] = 1;
+    stack.push(index);
+    parsed.schemes[index].statements.forEach((item) => {
+      const next = names.get(item.callee.name);
+      if (next !== undefined) visit(next);
+    });
     stack.pop();
-    visitState.set(name, "done");
+    state[index] = 2;
   };
-  for (const scheme of parsed.schemes) {
-    visit(scheme.name.name);
+  parsed.schemes.forEach((_, index) => visit(index));
+  return { names, diagnostics };
+}
+function compileParsed(parsed: ParsedFile): { circuit: FlatCircuit | null; diagnostics: SchemeDiagnostic[] } {
+  const { names, diagnostics } = hierarchy(parsed);
+  if (diagnostics.length) return { circuit: null, diagnostics };
+  for (let index = 0; index < parsed.schemes.length; index += 1) {
+    const test = new Builder(parsed, names);
+    test.instantiate(index, new Map(), new Map(), true);
+    test.finish();
+    diagnostics.push(...test.diagnostics);
   }
-
-  const mainScheme = parsed.schemes[0] ?? null;
+  if (diagnostics.length) return { circuit: null, diagnostics };
+  const builder = new Builder(parsed, names);
+  const scope = builder.instantiate(0, new Map(), new Map(), true);
+  builder.finish();
+  if (builder.diagnostics.length) return { circuit: null, diagnostics: builder.diagnostics };
+  const main = parsed.schemes[0];
+  const inputNets = main.inputs.items.flatMap((item) => scope.get(item.name)!.bits);
+  const outputNets = main.outputs.items.flatMap((item) => scope.get(item.name)!.bits);
+  const depths: Array<number | undefined> = new Array(builder.nets.length);
+  const depth = (net: number): number => {
+    if (depths[net] !== undefined) return depths[net]!;
+    const driver = builder.nets[net].driver;
+    const result =
+      driver === undefined
+        ? 0
+        : Math.max(0, ...builder.operations[driver].inputs.map(depth)) +
+          (/[not]|and|or/.test(builder.operations[driver].kind) && builder.operations[driver].kind !== "wire" ? 1 : 0);
+    depths[net] = result;
+    return result;
+  };
   return {
-    mainSchemeName: mainScheme?.name.name ?? null,
-    inputs: mainScheme?.inputs.items.map((item) => item.name) ?? [],
-    outputs: mainScheme?.outputs.items.map((item) => item.name) ?? [],
-    diagnostics,
-    isValid: diagnostics.length === 0,
-    parsed,
+    circuit: {
+      nets: builder.nets,
+      operations: builder.operations,
+      inputNets,
+      outputNets,
+      inputLabels: main.inputs.items.flatMap(labels),
+      outputLabels: main.outputs.items.flatMap(labels),
+      primitiveGateCount: builder.operations.filter((item) => ["not", "and", "or"].includes(item.kind)).length,
+      outputDepth: Math.max(0, ...outputNets.map(depth)),
+    },
+    diagnostics: [],
   };
 }
 
-function runBuiltIn(name: string, inputValues: number[]): number[] {
-  if (name === "zero") {
-    return [0];
-  }
-  if (name === "one") {
-    return [1];
-  }
-  if (name === "wire") {
-    return [inputValues[0] === 1 ? 1 : 0];
-  }
-  if (name === "not") {
-    return [inputValues[0] === 1 ? 0 : 1];
-  }
-  if (name === "and") {
-    return [inputValues[0] === 1 && inputValues[1] === 1 ? 1 : 0];
-  }
-  if (name === "or") {
-    return [inputValues[0] === 1 || inputValues[1] === 1 ? 1 : 0];
-  }
-  throw new Error(`Unknown built-in ${name}`);
-}
-
-function evaluateScheme(parsed: ParsedFile, schemeName: string, inputs: number[]): number[] {
-  const scheme = parsed.schemes.find((item) => item.name.name === schemeName);
-  if (!scheme) {
-    throw new Error(`Scheme ${schemeName} was not found.`);
-  }
-
-  const values = new Map<string, number>();
-  scheme.inputs.items.forEach((signal, index) => values.set(signal.name, inputs[index] ?? 0));
-  scheme.outputs.items.forEach((signal) => values.set(signal.name, 0));
-  scheme.locals.forEach((signal) => values.set(signal.name, 0));
-
-  for (const statement of scheme.statements) {
-    const inputValues = statement.inputs.items.map((signal) => values.get(signal.name) ?? 0);
-    const nextValues = BUILTIN_ARITY[statement.callee.name]
-      ? runBuiltIn(statement.callee.name, inputValues)
-      : evaluateScheme(parsed, statement.callee.name, inputValues);
-    statement.outputs.items.forEach((signal, index) => values.set(signal.name, nextValues[index] ?? 0));
-  }
-
-  return scheme.outputs.items.map((signal) => (values.get(signal.name) === 1 ? 1 : 0));
-}
-
-export function analyzeSchemeSource(source: string): AnalysisWithAst {
-  if (!source.trim()) {
+export function analyzeSchemeSource(source: string): SchemeAnalysis & { parsed: ParsedFile | null; circuit: FlatCircuit | null } {
+  if (!source.trim())
     return {
       mainSchemeName: null,
       inputs: [],
       outputs: [],
-      diagnostics: [{ severity: "error", message: "File is empty. Add at least one scheme definition.", line: 1, column: 1 }],
+      inputPorts: [],
+      outputPorts: [],
+      diagnostics: [diagnostic("File is empty. Add at least one scheme definition.", { line: 1, column: 1, from: 0, to: 0 }, "PARSE")],
       isValid: false,
       parsed: null,
+      circuit: null,
+    };
+  try {
+    const parsed = parseFile(source);
+    const result = compileParsed(parsed);
+    const main = parsed.schemes[0];
+    return {
+      mainSchemeName: main.name.name,
+      inputs: main.inputs.items.flatMap(labels),
+      outputs: main.outputs.items.flatMap(labels),
+      inputPorts: ports(main.inputs.items),
+      outputPorts: ports(main.outputs.items),
+      diagnostics: result.diagnostics,
+      isValid: result.diagnostics.length === 0,
+      parsed,
+      circuit: result.circuit,
+    };
+  } catch (caught) {
+    const item = caught as ParseError;
+    return {
+      mainSchemeName: null,
+      inputs: [],
+      outputs: [],
+      inputPorts: [],
+      outputPorts: [],
+      diagnostics: [item.diagnostic],
+      isValid: false,
+      parsed: null,
+      circuit: null,
     };
   }
-  const parsed = parseFile(source);
-  if (!parsed.ok) {
-    return { mainSchemeName: null, inputs: [], outputs: [], diagnostics: [parsed.diagnostic], isValid: false, parsed: null };
-  }
-  return analyzeParsed(parsed.parsed);
+}
+export function getValidParsedScheme(source: string) {
+  const result = analyzeSchemeSource(source);
+  return result.isValid ? result.parsed : null;
+}
+export function getFlatCircuit(source: string) {
+  const result = analyzeSchemeSource(source);
+  return result.isValid ? result.circuit : null;
+}
+export function evaluateMainScheme(source: string, inputState: Record<string, 0 | 1>) {
+  const result = analyzeSchemeSource(source);
+  const circuit = result.circuit;
+  if (!result.isValid || !circuit) return null;
+  const values: Array<0 | 1 | undefined> = new Array(circuit.nets.length);
+  circuit.inputNets.forEach((net, index) => {
+    values[net] = inputState[circuit.inputLabels[index]] ?? 0;
+  });
+  const visiting = new Set<number>();
+  const value = (net: number): 0 | 1 => {
+    if (values[net] !== undefined) return values[net]!;
+    if (visiting.has(net)) return 0;
+    visiting.add(net);
+    const index = circuit.nets[net].driver;
+    const operation = index === undefined ? undefined : circuit.operations[index];
+    const inputs = operation?.inputs.map(value) ?? [];
+    const next: 0 | 1 = !operation
+      ? 0
+      : operation.kind === "one"
+        ? 1
+        : operation.kind === "zero"
+          ? 0
+          : operation.kind === "wire"
+            ? inputs[0]
+            : operation.kind === "not"
+              ? inputs[0] === 1
+                ? 0
+                : 1
+              : operation.kind === "and"
+                ? inputs[0] === 1 && inputs[1] === 1
+                  ? 1
+                  : 0
+                : inputs[0] === 1 || inputs[1] === 1
+                  ? 1
+                  : 0;
+    visiting.delete(net);
+    values[net] = next;
+    return next;
+  };
+  return { outputs: Object.fromEntries(circuit.outputLabels.map((label, index) => [label, value(circuit.outputNets[index])])) as Record<string, 0 | 1> };
 }
 
-export function getValidParsedScheme(source: string): ParsedFile | null {
-  const analysis = analyzeSchemeSource(source);
-  return analysis.isValid ? analysis.parsed : null;
-}
-
-function buildEditorSchemesFromParsed(parsed: ParsedFile): EditorSchemeSymbols[] {
-  return parsed.schemes.map((scheme) => ({
-    name: scheme.name.name,
-    start: scheme.start,
-    end: scheme.end,
-    inputs: scheme.inputs.items.map((item) => item.name),
-    outputs: scheme.outputs.items.map((item) => item.name),
-    locals: scheme.locals.map((item) => item.name),
-    schemeNameRefs: [
-      { name: scheme.name.name, from: scheme.name.from, to: scheme.name.to },
-      ...scheme.statements.map((statement) => ({
-        name: statement.callee.name,
-        from: statement.callee.from,
-        to: statement.callee.to,
-      })),
-    ],
+function editorSchemes(parsed: ParsedFile): EditorSchemeSymbols[] {
+  return parsed.schemes.map((item) => ({
+    name: item.name.name,
+    start: item.start,
+    end: item.end,
+    inputs: item.inputs.items.flatMap(labels),
+    outputs: item.outputs.items.flatMap(labels),
+    locals: item.locals.flatMap(labels),
+    schemeNameRefs: [item.name, ...item.statements.map((statement) => statement.callee)].map((reference) => ({
+      name: reference.name,
+      from: reference.from,
+      to: reference.to,
+    })),
     signalRefs: [
-      ...scheme.inputs.items.map((item) => ({ name: item.name, from: item.from, to: item.to })),
-      ...scheme.outputs.items.map((item) => ({ name: item.name, from: item.from, to: item.to })),
-      ...scheme.locals.map((item) => ({ name: item.name, from: item.from, to: item.to })),
-      ...scheme.statements.flatMap((statement) => [
-        ...statement.inputs.items.map((item) => ({ name: item.name, from: item.from, to: item.to })),
-        ...statement.outputs.items.map((item) => ({ name: item.name, from: item.from, to: item.to })),
-      ]),
-    ],
+      ...item.inputs.items,
+      ...item.outputs.items,
+      ...item.locals,
+      ...item.statements.flatMap((statement) => [...statement.inputs.items, ...statement.outputs.items]),
+    ].map((reference) => ({ name: reference.name, from: reference.from, to: reference.to })),
   }));
 }
-
-type LooseToken = {
-  type: TokenType;
-  value: string;
-  from: number;
-  to: number;
-};
-
-function tokenizeForEditor(source: string): LooseToken[] {
-  const tokens: LooseToken[] = [];
-  let index = 0;
-  while (index < source.length) {
-    const char = source[index];
-    if (/\s/.test(char)) {
-      index += 1;
-      continue;
-    }
-    if (char === "#") {
-      const newline = source.indexOf("\n", index);
-      index = newline === -1 ? source.length : newline + 1;
-      continue;
-    }
-    if (char === "(") {
-      tokens.push({ type: "lparen", value: char, from: index, to: index + 1 });
-      index += 1;
-      continue;
-    }
-    if (char === ")") {
-      tokens.push({ type: "rparen", value: char, from: index, to: index + 1 });
-      index += 1;
-      continue;
-    }
-    if (char === ":") {
-      tokens.push({ type: "colon", value: char, from: index, to: index + 1 });
-      index += 1;
-      continue;
-    }
-    if (/[A-Za-z0-9_]/.test(char)) {
-      const start = index;
-      while (index < source.length && /[A-Za-z0-9_]/.test(source[index])) {
-        index += 1;
-      }
-      tokens.push({ type: "word", value: source.slice(start, index), from: start, to: index });
-      continue;
-    }
-    index += 1;
-  }
-  return tokens;
-}
-
-function readLooseSignalList(tokens: LooseToken[], index: number): { refs: EditorNameRef[]; nextIndex: number } | null {
-  if (tokens[index]?.type !== "lparen") {
-    return null;
-  }
-  const refs: EditorNameRef[] = [];
-  let cursor = index + 1;
-  while (cursor < tokens.length && tokens[cursor].type !== "rparen") {
-    if (tokens[cursor].type === "word") {
-      refs.push({ name: tokens[cursor].value, from: tokens[cursor].from, to: tokens[cursor].to });
-      cursor += 1;
-      continue;
-    }
-    return null;
-  }
-  if (tokens[cursor]?.type !== "rparen") {
-    return null;
-  }
-  return { refs, nextIndex: cursor + 1 };
-}
-
-function buildEditorSchemesFromFallback(source: string): EditorSchemeSymbols[] {
-  const tokens = tokenizeForEditor(source);
-  const schemes: EditorSchemeSymbols[] = [];
-
-  for (let index = 0; index < tokens.length; index += 1) {
-    const token = tokens[index];
-    if (token.type !== "word" || token.value !== "scheme") {
-      continue;
-    }
-
-    const inputs = readLooseSignalList(tokens, index + 1);
-    const nameToken = inputs ? tokens[inputs.nextIndex] : null;
-    const outputs = nameToken ? readLooseSignalList(tokens, inputs!.nextIndex + 1) : null;
-    if (!inputs || !nameToken || nameToken.type !== "word" || !outputs) {
-      continue;
-    }
-
-    let cursor = outputs.nextIndex;
-    if (tokens[cursor]?.type === "colon") {
-      cursor += 1;
-    }
-
-    const locals: EditorNameRef[] = [];
-    if (tokens[cursor]?.type === "word" && tokens[cursor]?.value === "local") {
-      cursor += 1;
-      while (tokens[cursor]?.type === "word" && !["scheme", "local", "end"].includes(tokens[cursor].value)) {
-        locals.push({ name: tokens[cursor].value, from: tokens[cursor].from, to: tokens[cursor].to });
-        cursor += 1;
-      }
-    }
-
-    const nextSchemeIndex = tokens.findIndex((candidate, candidateIndex) => candidateIndex > index && candidate.type === "word" && candidate.value === "scheme");
-    const endToken = tokens.find(
-      (candidate, candidateIndex) =>
-        candidateIndex >= cursor &&
-        candidate.type === "word" &&
-        candidate.value === "end" &&
-        (nextSchemeIndex === -1 || candidateIndex < nextSchemeIndex),
-    );
-
-    schemes.push({
-      name: nameToken.value,
-      start: token.from,
-      end: endToken?.to ?? source.length,
-      inputs: inputs.refs.map((item) => item.name),
-      outputs: outputs.refs.map((item) => item.name),
-      locals: locals.map((item) => item.name),
-      schemeNameRefs: [{ name: nameToken.value, from: nameToken.from, to: nameToken.to }],
-      signalRefs: [...inputs.refs, ...outputs.refs, ...locals],
-    });
-  }
-
-  return schemes;
-}
-
 export function collectEditorSymbols(source: string, offset: number): EditorSymbolData {
-  const parsed = parseFile(source);
-  const schemes = parsed.ok ? buildEditorSchemesFromParsed(parsed.parsed) : buildEditorSchemesFromFallback(source);
-  const mainSchemeName = schemes[0]?.name ?? null;
-  const helperSchemeNames = schemes
-    .map((scheme) => scheme.name)
-    .filter((name, index, items) => name !== mainSchemeName && !BUILTIN_SCHEME_NAMES.includes(name) && items.indexOf(name) === index);
-  let activeScheme: EditorSchemeSymbols | null = null;
-  for (let index = schemes.length - 1; index >= 0; index -= 1) {
-    if (offset >= schemes[index].start && offset <= schemes[index].end) {
-      activeScheme = schemes[index];
-      break;
+  let schemes: EditorSchemeSymbols[] = [];
+  try {
+    schemes = editorSchemes(parseFile(source));
+  } catch {
+    const matcher = /\bscheme\s*\(([^)]*)\)\s*([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*:/g;
+    let match: RegExpExecArray | null;
+    while ((match = matcher.exec(source))) {
+      const start = match.index;
+      const nameStart = start + match[0].lastIndexOf(match[2]);
+      const names = (text: string) => Array.from(text.matchAll(/[A-Za-z0-9_]+(?:\s*\[[^\]]*\])?/g)).map((item) => item[0].replace(/\s*\[[^\]]*\]$/, ""));
+      const afterHeader = source.slice(
+        matcher.lastIndex,
+        source.indexOf("\n(", matcher.lastIndex) === -1 ? source.length : source.indexOf("\n(", matcher.lastIndex),
+      );
+      const localMatch = afterHeader.match(/\blocal\s+([^\n(]+)/);
+      schemes.push({
+        name: match[2],
+        start,
+        end: source.length,
+        inputs: names(match[1]),
+        outputs: names(match[3]),
+        locals: localMatch ? names(localMatch[1]) : [],
+        schemeNameRefs: [{ name: match[2], from: nameStart, to: nameStart + match[2].length }],
+        signalRefs: [],
+      });
     }
   }
-  const visibleSignals = activeScheme ? Array.from(new Set([...activeScheme.inputs, ...activeScheme.outputs, ...activeScheme.locals])) : [];
-  return { helperSchemeNames, schemes, activeScheme, visibleSignals };
+  const helpers = schemes
+    .slice(1)
+    .map((item) => item.name)
+    .filter((item, index, all) => !BUILTIN_SCHEME_NAMES.includes(item) && all.indexOf(item) === index);
+  const activeScheme = [...schemes].reverse().find((item) => offset >= item.start && offset <= item.end) ?? null;
+  return {
+    helperSchemeNames: helpers,
+    schemes,
+    activeScheme,
+    visibleSignals: activeScheme ? [...new Set([...activeScheme.inputs, ...activeScheme.outputs, ...activeScheme.locals])] : [],
+  };
 }
-
-export function collectSchemeNames(source: string): string[] {
+export function collectSchemeNames(source: string) {
   return collectEditorSymbols(source, 0).helperSchemeNames;
 }
-
-export function collectVisibleSignalsAtOffset(source: string, offset: number): string[] {
+export function collectVisibleSignalsAtOffset(source: string, offset: number) {
   return collectEditorSymbols(source, offset).visibleSignals;
-}
-
-export function evaluateMainScheme(source: string, inputState: Record<string, 0 | 1>): EvaluateResult | null {
-  const analysis = analyzeSchemeSource(source);
-  if (!analysis.isValid || !analysis.parsed || !analysis.mainSchemeName) {
-    return null;
-  }
-  const outputValues = evaluateScheme(
-    analysis.parsed,
-    analysis.mainSchemeName,
-    analysis.inputs.map((name) => inputState[name] ?? 0),
-  );
-  const outputs = Object.fromEntries(
-    analysis.outputs.map((name, index) => [name, outputValues[index] === 1 ? 1 : 0]),
-  ) as Record<string, 0 | 1>;
-  return { outputs };
 }

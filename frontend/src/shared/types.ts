@@ -23,15 +23,29 @@ export type SchemeFile = {
 
 export type SchemeDiagnostic = {
   severity: "error";
+  category?: string;
   message: string;
   line: number;
   column: number;
+  from?: number;
+  to?: number;
+};
+
+export type SchemePort = {
+  name: string;
+  kind: "scalar" | "vector";
+  high: number | null;
+  low: number | null;
+  width: number;
+  bits: string[];
 };
 
 export type SchemeAnalysis = {
   mainSchemeName: string | null;
   inputs: string[];
   outputs: string[];
+  inputPorts?: SchemePort[];
+  outputPorts?: SchemePort[];
   diagnostics: SchemeDiagnostic[];
   isValid: boolean;
 };
